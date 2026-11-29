@@ -1,7 +1,7 @@
 # Build the geometry manuscript
 
 Use a separate [Docxology Template](https://github.com/docxology/template)
-checkout with Pandoc, pandoc-crossref, and XeLaTeX installed. From the
+checkout with Pandoc, pandoc-crossref, XeLaTeX, and BibTeX on `PATH`. From the
 IVM checkout:
 
 ```bash
