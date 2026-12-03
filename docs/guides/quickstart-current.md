@@ -18,6 +18,8 @@ The positional frequency is numeric. The example writes a PNG without
 opening a window. Use `.venv/bin/python run.py --help` to inspect
 supported operations.
 
+`run.py` initializes the visualizer for its commands, including `list`. Use the Python coordinate example for catalog lookups with plotting imports deferred. [Coordinate-only API](../api/README.md#coordinate-only-use)
+
 Run tests from the root with
 `MPLBACKEND=Agg .venv/bin/python -m unittest discover -s tests -v`.
 Use a disposable checkout for broad visualization and test work

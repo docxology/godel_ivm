@@ -123,8 +123,8 @@ print(config.constants['golden_ratio'])  # 1.618033988749895
 
 ### Custom Configuration
 ```python
-# Custom config file
-config = IVMConfig("custom_config.json")
+# Use the alternate catalog in the checkout.
+config = IVMConfig("configs/ivm_coordinates_organized.json")
 
 # Modify settings
 config.visualization_config.figsize = (16, 12)
@@ -162,16 +162,6 @@ tetra_data = config.get_polyhedron_data('tetrahedron', '1')
 coordinates = config.get_coordinates('tetrahedron', '1')
 sphere_count = config.get_sphere_count('tetrahedron', '1')
 orientation = config.get_orientation('tetrahedron', '1')
-
-# Add custom data
-custom_data = {
-    'frequency': 5,
-    'sphere_count': 56,
-    'coordinates': [(1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1)],
-    'polyhedron_type': 'tetrahedron',
-    'orientation': 'custom'
-}
-config.add_polyhedron_data('tetrahedron', '5', custom_data)
 ```
 
 ## Configuration Management
@@ -189,23 +179,26 @@ print(config.output_paths.plots_dir)        # "outputs/plots"
 ### Custom Configuration Files
 
 ```python
-# Use custom config file
-config = IVMConfig("my_config.json")
+from pathlib import Path
+from shutil import copyfile
+from tempfile import TemporaryDirectory
 
-# Modify and save
-config.visualization_config.figsize = (16, 12)
-config.save_coordinates()  # Saves to my_config.json
+with TemporaryDirectory() as directory:
+    filename = Path(directory) / 'coordinates.json'
+    copyfile('configs/ivm_coordinates.json', filename)
+    config = IVMConfig(str(filename))
+    record = config.get_polyhedron_data('tetrahedron', '1')
+    config.add_polyhedron_data('example', '1', {**record, 'polyhedron_type': 'example'})
 ```
+
+`add_polyhedron_data()` writes the updated catalog to its configured JSON file. Use a copy of the catalog when testing writes.
 
 ### Directory Management
 
 ```python
 config = IVMConfig()
 
-# Ensure output directories exist
-config._ensure_output_dirs()
-
-# Clean up temporary files
+# The constructor creates the default output directories.
 config.cleanup_temp_files(older_than_hours=24)
 ```
 
@@ -217,10 +210,10 @@ from ivm_package.config import IVMConfig
 from ivm_package.coordinates import IVMCoordinates
 
 config = IVMConfig()
-coords = IVMCoordinates(config)
+coords = IVMCoordinates()
 
-# Configuration affects coordinate loading
-data = coords.get_polyhedron('tetrahedron', '1')
+json_record = config.get_polyhedron_data('tetrahedron', '1')
+built_in_record = coords.get_polyhedron('tetrahedron', 1)
 ```
 
 ### With IVMVisualizer
@@ -229,15 +222,17 @@ from ivm_package.config import IVMConfig
 from ivm_package.visualizer import IVMVisualizer
 
 config = IVMConfig()
-viz = IVMVisualizer(config)
+viz = IVMVisualizer()
+viz.config = config
+viz.load_coordinates(config.config_file)
 
-# Configuration affects all visualizations
-viz.plot_polyhedron('tetrahedron', '1')  # Uses config settings
+# Save using the configured default plot path.
+viz.plot_polyhedron('tetrahedron', '1')
 ```
 
 ## Performance Considerations
 
-- **Lazy loading**: Configuration loaded on-demand
+- **Catalog loading**: Configuration loads its JSON catalog during construction.
 - **Directory creation**: Automatic creation of output directories
 - **File management**: Efficient path generation and file handling
 - **Memory efficient**: Configuration data cached appropriately
@@ -251,21 +246,19 @@ viz.plot_polyhedron('tetrahedron', '1')  # Uses config settings
 - Raised when frequency not found for polyhedron type
 - Raised when invalid parameters provided
 
-#### `FileNotFoundError`
-- Raised when config file not found
-- Raised when output directories cannot be created
-
 #### `OSError`
 - Raised when file operations fail
 - Raised when directory creation fails
 
 ### Error Handling Patterns
+
+When the configured JSON file is missing, the loader attempts to write its default coordinates there. Use the checkout's existing file when you want its full catalog.
+
 ```python
 try:
-    config = IVMConfig("custom_config.json")
-except FileNotFoundError:
-    print("Config file not found, using defaults")
-    config = IVMConfig()
+    config = IVMConfig('configs/ivm_coordinates.json')
+except OSError as error:
+    print(f"Could not load coordinate configuration: {error}")
 ```
 
 ## Configuration Extensions
