@@ -243,6 +243,45 @@ class TestIVMVisualizer(unittest.TestCase):
 class TestIVMIntegration(unittest.TestCase):
     """Integration tests for the complete IVM system"""
 
+    def test_cli_coordinate_documentation_destinations(self):
+        root = Path(__file__).resolve().parents[1]
+        coordinates = (root / 'configs/ivm_coordinates.json').read_bytes()
+        expected_pages = {'coordinates_index.md'} | {
+            f'{shape}_coordinates.md' for shape in json.loads(coordinates)
+        }
+
+        with tempfile.TemporaryDirectory() as directory:
+            for launcher in (Path('run.py'), Path('src/ivm_system.py')):
+                with self.subTest(launcher=launcher):
+                    workspace = Path(directory) / launcher.stem
+                    config_path = workspace / 'configs/ivm_coordinates.json'
+                    config_path.parent.mkdir(parents=True)
+                    config_path.write_bytes(coordinates)
+                    default = workspace / 'outputs/docs'
+                    default.mkdir(parents=True)
+                    retained = default / 'index.html'
+                    retained.write_bytes(b'Existing HTML index')
+                    reference = workspace / 'docs/coordinates_index.md'
+                    reference.parent.mkdir()
+                    reference.write_bytes(b'Existing reference page')
+                    custom = workspace / 'coordinate export' / 'pages'
+                    command = [sys.executable, str(root / launcher), 'docs']
+                    settings = dict(cwd=workspace, env={**os.environ, 'MPLBACKEND': 'Agg'},
+                                    capture_output=True, text=True)
+
+                    explicit = subprocess.run([*command, '--output', str(custom)], **settings)
+                    self.assertEqual(explicit.returncode, 0, explicit.stdout + explicit.stderr)
+                    self.assertEqual({page.name for page in custom.iterdir()}, expected_pages)
+                    self.assertEqual(set(default.iterdir()), {retained})
+
+                    automatic = subprocess.run(command, **settings)
+                    self.assertEqual(automatic.returncode, 0, automatic.stdout + automatic.stderr)
+                    self.assertEqual({page.name for page in default.iterdir()}, expected_pages | {'index.html'})
+                    for page in expected_pages:
+                        self.assertEqual((default / page).read_bytes(), (custom / page).read_bytes())
+                    self.assertEqual(retained.read_bytes(), b'Existing HTML index')
+                    self.assertEqual(reference.read_bytes(), b'Existing reference page')
+
     def test_coordinate_visualizer_integration(self):
         """Test that coordinates and visualizer work together"""
         # Create coordinates
