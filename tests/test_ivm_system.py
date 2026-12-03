@@ -8,7 +8,9 @@ import unittest
 import numpy as np
 import os
 import json
+import subprocess
 import tempfile
+from pathlib import Path
 from unittest.mock import patch, MagicMock
 
 # Import our modules
@@ -26,6 +28,30 @@ class TestIVMCoordinates(unittest.TestCase):
     def setUp(self):
         """Set up test fixtures"""
         self.ivm_coords = ivm_coordinates.IVMCoordinates()
+
+    def test_coordinate_import_defers_plotting(self):
+        """Coordinate-only work avoids importing the visualization stack."""
+        source = Path(__file__).resolve().parents[1] / 'src'
+        probe = """
+import sys
+sys.path.insert(0, sys.argv[1])
+loaded = set(sys.modules)
+
+import ivm_package
+from ivm_package import IVMCoordinates
+
+assert IVMCoordinates().get_polyhedron('tetrahedron', 4).sphere_count == 35
+assert 'ivm_package.visualizer' not in sys.modules
+assert not any(name.startswith('matplotlib') for name in set(sys.modules) - loaded)
+assert 'IVMVisualizer' in dir(ivm_package)
+
+from ivm_package import IVMVisualizer
+from ivm_package.visualizer import IVMVisualizer as implementation
+
+assert IVMVisualizer is implementation
+assert ivm_package.IVMVisualizer is implementation
+"""
+        subprocess.run([sys.executable, '-c', probe, str(source)], check=True)
 
     def test_polyhedron_initialization(self):
         """Test that polyhedrons are properly initialized"""

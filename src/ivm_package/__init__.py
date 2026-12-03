@@ -5,10 +5,28 @@ A comprehensive package for visualizing polyhedrons from the Isotropic Vector Ma
 coordinate system based on R. Buckminster Fuller's Synergetics geometry.
 """
 
+from typing import TYPE_CHECKING
+
 from .coordinates import IVMCoordinates, PolyhedronData
-from .visualizer import IVMVisualizer
 from .config import IVMConfig, get_config
+
+if TYPE_CHECKING:
+    from .visualizer import IVMVisualizer
 
 __version__ = "1.0.0"
 __author__ = "IVM Visualization Team"
 __all__ = ["IVMCoordinates", "PolyhedronData", "IVMVisualizer", "IVMConfig", "get_config"]
+
+
+def __getattr__(name: str) -> type:
+    if name == "IVMVisualizer":
+        # Coordinate callers do not need to initialize Matplotlib.
+        from .visualizer import IVMVisualizer
+
+        globals()[name] = IVMVisualizer
+        return IVMVisualizer
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __dir__() -> list[str]:
+    return sorted(set(globals()) | set(__all__))
