@@ -161,23 +161,25 @@ class IVMVisualizer:
         for frame in range(frames + 1):
             self.animation_frames.append(self._create_animation_frame(coordinates, frame, frames))
 
-        # Create animation
-        ani = animation.FuncAnimation(
-            self.figure, self._animate_frame,
-            frames=len(self.animation_frames),
-            interval=interval, blit=False
-        )
+        if self.figure is None or self.ax is None:
+            self.setup_plot()
 
-        if save_path:
+        if not save_path:
+            if self.config:
+                save_path = self.config.generate_animation_path(polyhedron_type, frequency)
+            else:
+                save_path = f"outputs/animations/{polyhedron_type}_f{frequency}_animation.gif"
+
+        try:
+            ani = animation.FuncAnimation(
+                self.figure, self._animate_frame,
+                frames=self.animation_frames,
+                interval=interval, blit=False
+            )
             ani.save(save_path, writer='pillow', fps=30)
-            print(f"Animation saved to: {save_path}")
-        else:
-            # Save to default location if no path provided
-            default_path = self.config.generate_animation_path(polyhedron_type, frequency) if self.config else f"outputs/animations/{polyhedron_type}_f{frequency}_animation.gif"
-            ani.save(default_path, writer='pillow', fps=30)
-            print(f"Animation saved to: {default_path}")
-
-        plt.close(self.figure)  # Close to prevent popup
+        finally:
+            plt.close(self.figure)
+        print(f"Animation saved to: {save_path}")
 
     def _create_animation_frame(self, coordinates: List, frame: int, total_frames: int):
         """Create a single frame of the animation"""

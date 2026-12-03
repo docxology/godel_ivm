@@ -11,6 +11,6 @@ Use the current quickstart for the interpreter, dependencies, native test comman
 
 Use the Python API for coordinate lookup and JSON export with plotting deferred. The `run.py` CLI loads the visualizer when it initializes the system, including for `list`. [API index](../api/README.md) · [CLI entry point](../../run.py)
 
-The visualizer reference records the sphere-to-vector GIF callback issue in the documented Matplotlib version. [Plotting methods](../api/visualizer.md#plotting-methods)
+The visualizer reference shows how to save a sphere-to-vector GIF and choose the frame count. [Plotting methods](../api/visualizer.md#plotting-methods)
 
 Use the manuscript reproduction procedure to regenerate the tetrahedron fixture and validate the PDF and HTML. [Manuscript build](../reproduce.md)

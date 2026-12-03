@@ -13,6 +13,8 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch, MagicMock
 
+from PIL import Image
+
 # Import our modules
 import sys
 import os
@@ -177,6 +179,38 @@ class TestIVMVisualizer(unittest.TestCase):
         frame_mid = self.visualizer._create_animation_frame(coords, 5, 10)
         self.assertEqual(frame_mid['sphere_scale'], 0.5)
         self.assertEqual(frame_mid['vector_scale'], 0.5)
+
+    def test_cli_saves_distinct_animation_frames(self):
+        root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'tetrahedron.gif'
+            result = subprocess.run(
+                [sys.executable, 'run.py', 'animate', 'tetrahedron', '1', '--frames', '3',
+                 '--output', str(output)],
+                cwd=root, env={**os.environ, 'MPLBACKEND': 'Agg'}, capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            with Image.open(output) as animation:
+                self.assertEqual(animation.format, 'GIF')
+                self.assertEqual(animation.n_frames, 4)
+                first_frame = animation.convert('RGBA').tobytes()
+                animation.seek(3)
+                self.assertNotEqual(animation.convert('RGBA').tobytes(), first_frame)
+
+    def test_animation_uses_configured_frames_and_existing_figure(self):
+        from ivm_system import IVMSystem
+
+        system = IVMSystem()
+        system.config = ivm_config.IVMConfig()
+        system.config.visualization_config.animation_frames = 2
+        system.visualizer.setup_plot(figsize=(4, 3))
+        figure = system.visualizer.figure
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'tetrahedron.gif'
+            system.animate_transformation('tetrahedron', '1', save_path=str(output))
+            self.assertIs(system.visualizer.figure, figure)
+            with Image.open(output) as animation:
+                self.assertEqual(animation.n_frames, 3)
 
     def test_compare_polyhedrons(self):
         """Test polyhedron comparison functionality"""

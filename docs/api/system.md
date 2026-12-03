@@ -34,12 +34,16 @@ ivm.plot_polyhedron('tetrahedron', '2', show_vectors=True)
 
 ### `animate_transformation(polyhedron_type: str, frequency: str, frames: Optional[int] = None, save_path: Optional[str] = None)`
 
-This wrapper forwards to `IVMVisualizer.animate_sphere_to_vector()`. It expects a figure initialized through `ivm.visualizer.setup_plot()` and a positive frame count. The frame callback currently fails during GIF saving with Matplotlib 3.11.2. [Visualizer method reference](visualizer.md#plotting-methods)
+This wrapper forwards the animation to `IVMVisualizer`. The visualizer creates a default figure when needed. [Visualizer method reference](visualizer.md#plotting-methods)
+
+```python
+ivm.animate_transformation('tetrahedron', '1', frames=3, save_path='tetrahedron.gif')
+```
 
 **Parameters:**
 - `polyhedron_type` (str): Type of polyhedron
 - `frequency` (str): Frequency as string
-- `frames` (int): Positive number of steps passed to the visualizer.
+- `frames` (int, optional): Positive number of steps. The default comes from `ivm.config.visualization_config.animation_frames`.
 - `save_path` (str, optional): Custom save path. Uses config default if not provided.
 
 ### `compare_polyhedrons(comparisons: List[tuple], save_path: Optional[str] = None)`
@@ -209,6 +213,7 @@ The `run.py` CLI initializes `IVMSystem`. Run these examples from the checkout r
 .venv/bin/python run.py list
 mkdir -p output
 MPLBACKEND=Agg .venv/bin/python run.py plot tetrahedron 1 --output output/tetrahedron.png
+MPLBACKEND=Agg .venv/bin/python run.py animate tetrahedron 1 --frames 3 --output output/tetrahedron.gif
 MPLBACKEND=Agg .venv/bin/python run.py compare --comparisons tetrahedron 1 cube 1 --output output/compare.png
 MPLBACKEND=Agg .venv/bin/python -m unittest discover -s tests -v
 ```
