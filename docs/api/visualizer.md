@@ -9,15 +9,18 @@ The `IVMVisualizer` class handles 3D visualization and animation of polyhedrons 
 ## Constructor
 
 ```python
-IVMVisualizer(config=None)
+IVMVisualizer()
 ```
 
-**Parameters:**
-- `config` (IVMConfig, optional): Configuration instance. Uses default if not provided.
+Call `load_coordinates()` to populate the catalog before plotting. Importing `IVMVisualizer` loads Matplotlib. [API index](README.md)
+
+### `load_coordinates(filename: str = 'configs/ivm_coordinates.json')`
+
+Load the JSON coordinate catalog. Run from the checkout root for the default path. A missing file triggers the built-in frequency-one tetrahedron fallback.
 
 ## Plotting Methods
 
-### `plot_polyhedron(polyhedron_type: str, frequency: str, show_vectors: bool = False, save_path: Optional[str] = None)`
+### `plot_polyhedron(polyhedron_type: str, frequency: str, sphere_radius: float = 0.02, sphere_color: str = 'blue', show_vectors: bool = False, vector_length: float = 0.1, save_path: Optional[str] = None)`
 
 Create static 3D plot of a polyhedron.
 
@@ -29,21 +32,21 @@ viz.plot_polyhedron('tetrahedron', '2', show_vectors=True)
 **Parameters:**
 - `polyhedron_type` (str): Polyhedron type
 - `frequency` (str): Frequency as string
+- `sphere_radius` (float): Scale used for the scatter marker size.
+- `sphere_color` (str): Color used for the coordinate markers.
 - `show_vectors` (bool): Whether to show vector connections
-- `save_path` (str, optional): Custom save path. Uses config default if not provided.
+- `vector_length` (float): Accepted by the signature. Each drawn vector ends at its coordinate.
+- `save_path` (str, optional): Destination PNG. The default path uses the attached configuration when available.
 
-### `animate_sphere_to_vector(polyhedron_type: str, frequency: str, frames: Optional[int] = None, save_path: Optional[str] = None)`
+### `animate_sphere_to_vector(polyhedron_type: str, frequency: str, frames: int = 30, interval: int = 100, save_path: Optional[str] = None)`
 
-Create sphere-to-vector transformation animation.
-
-```python
-viz.animate_sphere_to_vector('tetrahedron', '1', frames=60)
-```
+This method expects a figure from `setup_plot()`. With Matplotlib 3.11.2, its callback receives an integer frame index where it expects frame data. The resulting `TypeError` interrupts GIF saving. [Tracked issue](https://github.com/docxology/godel_ivm/issues/13)
 
 **Parameters:**
 - `polyhedron_type` (str): Polyhedron type
 - `frequency` (str): Frequency as string
-- `frames` (int, optional): Number of animation frames. Uses config default if not provided.
+- `frames` (int): Positive number of steps. The animation includes the initial frame.
+- `interval` (int): Matplotlib animation interval in milliseconds. The method requests 30 frames per second from the GIF writer.
 - `save_path` (str, optional): Custom save path. Uses config default if not provided.
 
 ### `compare_polyhedrons(polyhedrons: List[Tuple[str, str]], save_path: Optional[str] = None)`
@@ -57,7 +60,7 @@ viz.compare_polyhedrons(comparisons)
 
 ## Documentation Methods
 
-### `create_coordinate_documentation(output_dir: Optional[str] = None)`
+### `create_coordinate_documentation(output_dir: str = 'docs')`
 
 Generate comprehensive coordinate documentation.
 
@@ -94,10 +97,8 @@ Generate complete output package with all visualizations.
 - **Save/export** capabilities
 
 ### Animation System
-- **Sphere-to-vector transformation** animations
-- **Configurable frame rates** and timing
-- **Multiple animation types** (transformation, growth, rotation)
-- **High-quality GIF output**
+- The visualizer includes sphere-to-vector, growth and rotation animation methods.
+- See the sphere-to-vector method above for its current behavior with the documented runtime.
 
 ### Advanced Visualizations
 - **Vector field visualizations** showing IVM structure
@@ -108,11 +109,7 @@ Generate complete output package with all visualizations.
 
 ## Configuration Integration
 
-The visualizer uses configuration settings for:
-- **Figure sizing** and layout
-- **Camera angles** (elevation, azimuth)
-- **Output paths** and file naming
-- **Animation parameters** (frames, intervals)
+Attach an `IVMConfig` instance as `viz.config` to use its default output paths and filenames. Pass figure size and camera angles to `setup_plot()` when initializing an animation figure, and pass `frames` and `interval` to `animate_sphere_to_vector()`.
 
 ## Usage Examples
 
@@ -121,6 +118,7 @@ The visualizer uses configuration settings for:
 from ivm_package.visualizer import IVMVisualizer
 
 viz = IVMVisualizer()
+viz.load_coordinates()
 
 # Simple tetrahedron plot
 viz.plot_polyhedron('tetrahedron', '1')
@@ -133,13 +131,8 @@ viz.plot_polyhedron('cube', '1', save_path='custom_cube.png')
 ```
 
 ### Animation Creation
-```python
-# Sphere-to-vector transformation
-viz.animate_sphere_to_vector('tetrahedron', '1', frames=60)
 
-# Custom animation parameters
-viz.animate_sphere_to_vector('tetrahedron', '2', frames=120, save_path='custom_anim.gif')
-```
+The animation signature and current GIF-saving limitation are documented under [Plotting Methods](#plotting-methods). The static examples above run on the current environment.
 
 ### Advanced Visualizations
 ```python
@@ -156,13 +149,10 @@ viz.create_comprehensive_output_package()
 ### Documentation Generation
 ```python
 # Generate coordinate documentation
-viz.create_coordinate_documentation()
+viz.create_coordinate_documentation('custom_docs')
 
 # Generate HTML interface
 viz.create_html_visualizations()
-
-# Generate complete documentation package
-viz.create_coordinate_documentation('custom_docs')
 ```
 
 ## Integration
@@ -174,10 +164,11 @@ from ivm_package.visualizer import IVMVisualizer
 
 coords = IVMCoordinates()
 viz = IVMVisualizer()
+viz.load_coordinates()
 
 # Get coordinate data and visualize
-data = coords.get_polyhedron('tetrahedron', '1')
-viz.plot_polyhedron('tetrahedron', '1')
+data = coords.get_polyhedron('tetrahedron', 1)
+viz.plot_polyhedron(data.polyhedron_type, str(data.frequency), save_path='tetrahedron.png')
 ```
 
 ### With IVMConfig
@@ -186,45 +177,26 @@ from ivm_package.config import IVMConfig
 from ivm_package.visualizer import IVMVisualizer
 
 config = IVMConfig()
-viz = IVMVisualizer(config)
+viz = IVMVisualizer()
+viz.config = config
+viz.load_coordinates(config.config_file)
 
-# Configuration affects all visualizations
-viz.plot_polyhedron('tetrahedron', '1')  # Uses config settings
+# Save using the configured default plot path.
+viz.plot_polyhedron('tetrahedron', '1')
 ```
 
 ## Performance Considerations
 
 ### Animation Performance
-- **Frame generation**: Optimized for 60+ frames
-- **File I/O**: Efficient GIF creation
-- **Memory management**: Progressive frame loading
+- Frame data is prepared before saving the animation.
+- The frame count and figure size affect the work required to encode a GIF.
 
 ### Large Polyhedron Handling
-- **Frequency 4 tetrahedron**: 35 spheres handled efficiently
-- **Memory optimization**: Coordinate reuse
-- **Processing time**: < 5 seconds for complex animations
+- The catalog includes 35 points for the frequency-four tetrahedron.
 
 ## Error Handling
 
-### Common Exceptions
-
-#### `ValueError`
-- Raised when polyhedron type not found
-- Raised when frequency not found for polyhedron type
-- Raised when invalid parameters provided
-
-#### `FileNotFoundError`
-- Raised when output directories cannot be created
-- Raised when config files are missing
-
-### Error Handling Patterns
-```python
-try:
-    viz.plot_polyhedron('tetrahedron', '1')
-except ValueError as e:
-    print(f"Plotting failed: {e}")
-    # Handle gracefully
-```
+The plot and animation methods print a message and return when a requested shape or frequency is unavailable. Use the loaded coordinate catalog to check selections. Create the parent directory for an explicit output path before saving.
 
 ## Output Management
 

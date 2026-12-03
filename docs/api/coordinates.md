@@ -9,25 +9,25 @@ The `IVMCoordinates` class manages all polyhedron coordinate data for the IVM sy
 ## Constructor
 
 ```python
-IVMCoordinates(config=None)
+IVMCoordinates()
 ```
 
-**Parameters:**
-- `config` (IVMConfig, optional): Configuration instance. Uses default if not provided.
+The constructor loads the built-in coordinate catalog. Importing `IVMCoordinates` defers plotting imports. [Package exports](../../src/ivm_package/__init__.py)
 
 ## Core Methods
 
-### `get_polyhedron(polyhedron_type: str, frequency: str) -> PolyhedronData`
+### `get_polyhedron(polyhedron_type: str, frequency: int, orientation: str = 'correct') -> PolyhedronData`
 
 Get coordinate data for a specific polyhedron and frequency.
 
 ```python
-tetra_data = coords.get_polyhedron('tetrahedron', '1')
+tetra_data = coords.get_polyhedron('tetrahedron', 1)
 ```
 
 **Parameters:**
 - `polyhedron_type` (str): Type of polyhedron ('tetrahedron', 'octahedron', etc.)
-- `frequency` (str): Frequency as string ('0', '1', '2', etc.)
+- `frequency` (int): Numeric frequency such as `0`, `1` or `2`.
+- `orientation` (str): Accepted by the signature. The selected record supplies the orientation in the result.
 
 **Returns:**
 - `PolyhedronData`: Complete polyhedron data structure
@@ -44,13 +44,13 @@ types = coords.list_polyhedrons()
 # Returns: ['tetrahedron', 'octahedron', 'cube', 'cuboctahedron', ...]
 ```
 
-### `list_frequencies(polyhedron_type: str) -> List[str]`
+### `list_frequencies(polyhedron_type: str) -> List[int]`
 
 Get list of all available frequencies for a polyhedron type.
 
 ```python
 freqs = coords.list_frequencies('tetrahedron')
-# Returns: ['0', '1', '2', '3', '4']
+# Returns: [0, 1, 2, 3, 4]
 ```
 
 ### `save_to_json(filename: str)`
@@ -88,9 +88,9 @@ class PolyhedronData:
 - **Sphere Counts**: 6
 
 ### Cube
-- **Frequencies**: 1, 2
+- **Frequencies**: 1
 - **Orientations**: 'first'
-- **Sphere Counts**: 14, 63
+- **Sphere Counts**: 14
 
 ### Cuboctahedron (Vector Equilibrium)
 - **Frequencies**: 1
@@ -117,11 +117,7 @@ Coordinates aligned with x,y,z axes for easy calculation and visualization of ed
 
 ## Mathematical Properties
 
-All coordinates maintain:
-- **Unit vector magnitudes**: `|v| = 1` for all vectors
-- **Center of mass at origin**: `Σv_i = 0`
-- **Tetrahedral angular relationships**: 109.47° between vectors
-- **Frequency-based scaling consistency**
+The frequency-one tetrahedron has four points, a centroid at the origin and six pairwise distances within `2e-6` of one. [Geometry fixture](../reproduce_geometry.py)
 
 ## Usage Examples
 
@@ -132,7 +128,7 @@ from ivm_package.coordinates import IVMCoordinates
 coords = IVMCoordinates()
 
 # Get tetrahedron data
-tetra_data = coords.get_polyhedron('tetrahedron', '1')
+tetra_data = coords.get_polyhedron('tetrahedron', 1)
 print(f"Sphere count: {tetra_data.sphere_count}")
 print(f"Coordinates: {tetra_data.coordinates}")
 
@@ -147,29 +143,27 @@ print(f"Tetrahedron frequencies: {freqs}")
 
 ### Data Validation
 ```python
-# Verify coordinate properties
+from itertools import combinations
+
+import numpy as np
+
+from ivm_package import IVMCoordinates
+
 coords = IVMCoordinates()
-tetra_data = coords.get_polyhedron('tetrahedron', '1')
+points = np.asarray(coords.get_polyhedron('tetrahedron', 1).coordinates)
 
-# Check unit vectors
-magnitudes = [np.linalg.norm(coord) for coord in tetra_data.coordinates]
-assert all(abs(mag - 1.0) < 1e-10 for mag in magnitudes)
-
-# Check center of mass
-center = np.mean(tetra_data.coordinates, axis=0)
-assert np.allclose(center, [0, 0, 0], atol=1e-10)
+# Check the six edge distances and the centroid of this fixture.
+edges = [np.linalg.norm(a - b) for a, b in combinations(points, 2)]
+assert len(edges) == 6 and np.allclose(edges, 1, rtol=0, atol=2e-6)
+assert np.allclose(points.mean(axis=0), 0, rtol=0, atol=1e-9)
 ```
 
 ### Custom Configuration
 ```python
 from ivm_package.config import IVMConfig
 
-# Custom config
 config = IVMConfig()
-coords = IVMCoordinates(config)
-
-# Access coordinate data
-data = coords.get_polyhedron('tetrahedron', '2')
+data = config.get_polyhedron_data('tetrahedron', '2')
 ```
 
 ## Error Handling
@@ -184,7 +178,7 @@ data = coords.get_polyhedron('tetrahedron', '2')
 ### Error Handling Patterns
 ```python
 try:
-    data = coords.get_polyhedron('tetrahedron', '1')
+    data = coords.get_polyhedron('tetrahedron', 1)
 except ValueError as e:
     print(f"Polyhedron not found: {e}")
     # Handle gracefully
@@ -195,7 +189,7 @@ except ValueError as e:
 - **Large coordinate sets**: Frequency 4 tetrahedron has 35 spheres
 - **Memory efficient**: Coordinates stored as tuples, not numpy arrays
 - **Fast access**: Direct dictionary lookup for polyhedron data
-- **Lazy loading**: Coordinates loaded on-demand
+- **Deferred plotting**: Coordinate-only imports defer loading the visualizer.
 
 ## Integration
 
@@ -206,22 +200,15 @@ from ivm_package.visualizer import IVMVisualizer
 
 coords = IVMCoordinates()
 viz = IVMVisualizer()
+viz.load_coordinates()
 
 # Get coordinate data and visualize
-data = coords.get_polyhedron('tetrahedron', '1')
-viz.plot_polyhedron('tetrahedron', '1')
+data = coords.get_polyhedron('tetrahedron', 1)
+viz.plot_polyhedron(data.polyhedron_type, str(data.frequency), save_path='tetrahedron.png')
 ```
 
 ### With IVMConfig
-```python
-from ivm_package.config import IVMConfig
-
-config = IVMConfig()
-coords = IVMCoordinates(config)
-
-# Configuration affects coordinate loading
-# Custom config files can be used
-```
+`IVMConfig` reads its own JSON catalog and uses string frequency keys. [Configuration API](config.md)
 
 ---
 

@@ -2,11 +2,11 @@
 
 ## Layout
 
-- `README.md` — entry point; links the interactive interface, coordinate data, and source tree.
-- `api/` — module API reference (`config.md`, `coordinates.md`, `system.md`).
+- `README.md` is the entry point for setup, reference and manuscript documentation.
+- The API directory covers coordinate data, configuration, plotting and the system interface. [Index](api/README.md) · [Contributor guide](api/AGENTS.md)
 - `generated/` — generated reference pages (`api_reference.md`, `test_coverage.md`,
   `mathematical_foundation.md`) plus this tree's own `README.md`.
-- `guides/` — user guides (`installation.md`, `troubleshooting.md`).
+- The guides directory covers setup, CLI usage, troubleshooting and development. [Index](guides/README.md) · [Contributor guide](guides/AGENTS.md)
 - Coordinate guides at the top level (`cube_`, `tetrahedron_`, `octahedron_`,
   `cuboctahedron_`, `tetrakaidecahedron_`, `truncated_tetrahedron_coordinates.md`,
   `coordinates_index.md`).
