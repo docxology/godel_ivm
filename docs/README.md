@@ -10,6 +10,5 @@
 | [Coordinate reference](coordinates_index.md) | Supported shapes and frequency data. |
 | [Manuscript source](manuscript/README.md) | Reproducible tetrahedron geometry and rendering check. |
 | [Manuscript build](reproduce.md) | Generate and validate PDF and HTML with the pinned Template. |
-
-See [the original coordinate notes](original/xyz_clean.md) for Noel
-Coughlin's source and attribution.
+| [Original source archive](original/README.md) | Noel Coughlin’s source PDF, text transcription, and coordinate extract. |
+| [Retained generated reference](generated/README.md) | Earlier reference pages. Use the [maintainer guide](generated/AGENTS.md) for current export and test routes. |
