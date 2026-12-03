@@ -49,9 +49,10 @@ class IVMSystem:
         self.visualizer.compare_polyhedrons(comparisons, save_path=save_path)
 
     def create_documentation(self, output_dir: Optional[str] = None):
-        """Create comprehensive documentation"""
-        self.visualizer.create_coordinate_documentation(output_dir)
-        print(f"Documentation created in {output_dir or self.config.output_paths.docs_dir}/")
+        """Write coordinate Markdown to the provided or configured directory."""
+        destination = self.config.output_paths.docs_dir if output_dir is None else output_dir
+        self.visualizer.create_coordinate_documentation(destination)
+        print(f"Documentation created in {destination}/")
 
     def create_comprehensive_visualizations(self):
         """Create all comprehensive visualizations from xyz_clean.md"""
@@ -109,7 +110,7 @@ Examples from the repository root:
   python src/ivm_system.py plot tetrahedron 1
   python src/ivm_system.py animate tetrahedron 2 --frames 60
   python src/ivm_system.py compare --comparisons tetrahedron 1 cube 1
-  python src/ivm_system.py docs
+  python src/ivm_system.py docs --output output/coordinate_docs
   python src/ivm_system.py visualize                    # Create concept visualizations
   python src/ivm_system.py animations                    # Create comprehensive animations
   python src/ivm_system.py additional                    # Create additional visualizations
@@ -131,7 +132,8 @@ Examples from the repository root:
     # Optional arguments
     parser.add_argument('--vectors', action='store_true', help='Show vectors in plot')
     parser.add_argument('--frames', type=int, help='Number of animation frames')
-    parser.add_argument('--output', '-o', help='Output file path for saving plots/animations')
+    parser.add_argument('--output', '-o',
+                        help='Destination directory for docs, or file path for plots and animations')
     parser.add_argument('--comparisons', nargs='*',
                        help='Polyhedron comparisons (e.g., tetrahedron 1 cube 1)')
 
@@ -176,7 +178,7 @@ Examples from the repository root:
             system.compare_polyhedrons(comparisons, save_path=args.output)
 
         elif args.command == 'docs':
-            system.create_documentation()
+            system.create_documentation(args.output)
 
         elif args.command == 'visualize':
             system.create_comprehensive_visualizations()

@@ -63,14 +63,16 @@ ivm.compare_polyhedrons(comparisons)
 
 ### `create_documentation(output_dir: Optional[str] = None)`
 
-Generate coordinate documentation in an explicit destination directory.
+Write the coordinate index and shape pages to the configured documentation
+directory, `outputs/docs/` by default. Pass an explicit directory to export
+elsewhere.
 
 ```python
 ivm.create_documentation('output/coordinate_docs')
 ```
 
 **Parameters:**
-- `output_dir` (str): Directory for the generated Markdown.
+- `output_dir` (str, optional): Destination directory for the generated Markdown.
 
 ### `create_comprehensive_visualizations()`
 

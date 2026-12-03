@@ -53,8 +53,11 @@ python src/ivm_system.py animate tetrahedron 2 --frames 60
 # Compare polyhedrons
 python src/ivm_system.py compare --comparisons tetrahedron 1 cube 1 octahedron 1
 
-# Generate documentation
+# Write coordinate Markdown to outputs/docs/
 python src/ivm_system.py docs
+
+# Write coordinate Markdown to a separate directory
+python src/ivm_system.py docs --output output/coordinate_docs
 
 # Create complete package
 python src/ivm_system.py comprehensive

@@ -41,7 +41,7 @@ This script provides unified access to all IVM system functionality:
 🚀 QUICK START:
   python run.py comprehensive    # Generate everything
   python run.py test            # Run test suite
-  python run.py docs            # Generate documentation
+  python run.py docs            # Export coordinate Markdown to outputs/docs/
 
 📚 DOCUMENTATION:
   See docs/README.md for complete documentation
@@ -69,7 +69,8 @@ This script provides unified access to all IVM system functionality:
     # Options
     parser.add_argument('--vectors', action='store_true', help='Show vectors in plot')
     parser.add_argument('--frames', type=int, default=30, help='Animation frames')
-    parser.add_argument('--output', '-o', help='Output file path')
+    parser.add_argument('--output', '-o',
+                        help='Destination directory for docs, or file path for plots and animations')
     parser.add_argument('--comparisons', nargs='*', help='Polyhedron comparisons')
 
     # Import system components
@@ -129,7 +130,7 @@ This script provides unified access to all IVM system functionality:
             system.compare_polyhedrons(comparisons, save_path=args.output)
 
         elif args.command == 'docs':
-            system.create_documentation()
+            system.create_documentation(args.output)
 
         elif args.command == 'visualize':
             system.create_comprehensive_visualizations()
