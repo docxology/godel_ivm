@@ -12,7 +12,7 @@ The `IVMSystem` class provides the main command-line interface and unified acces
 IVMSystem()
 ```
 
-Creates a new IVM system instance with default configuration.
+Construction loads the coordinate catalog, the visualizer's JSON data and the default configuration. Importing `IVMSystem` also loads the plotting stack. [Coordinate-only API](README.md#coordinate-only-use)
 
 ## Core Methods
 
@@ -34,20 +34,15 @@ ivm.plot_polyhedron('tetrahedron', '2', show_vectors=True)
 
 ### `animate_transformation(polyhedron_type: str, frequency: str, frames: Optional[int] = None, save_path: Optional[str] = None)`
 
-Create sphere-to-vector transformation animation.
-
-```python
-ivm = IVMSystem()
-ivm.animate_transformation('tetrahedron', '1', frames=60)
-```
+This wrapper forwards to `IVMVisualizer.animate_sphere_to_vector()`. It expects a figure initialized through `ivm.visualizer.setup_plot()` and a positive frame count. The frame callback currently fails during GIF saving with Matplotlib 3.11.2. [Visualizer method reference](visualizer.md#plotting-methods)
 
 **Parameters:**
 - `polyhedron_type` (str): Type of polyhedron
 - `frequency` (str): Frequency as string
-- `frames` (int, optional): Number of animation frames. Uses config default if not provided.
+- `frames` (int): Positive number of steps passed to the visualizer.
 - `save_path` (str, optional): Custom save path. Uses config default if not provided.
 
-### `compare_polyhedrons(comparisons: List[Tuple[str, str]], save_path: Optional[str] = None)`
+### `compare_polyhedrons(comparisons: List[tuple], save_path: Optional[str] = None)`
 
 Create side-by-side comparison of multiple polyhedrons.
 
@@ -57,22 +52,21 @@ ivm.compare_polyhedrons(comparisons)
 ```
 
 **Parameters:**
-- `comparisons` (List[Tuple[str, str]]): List of (polyhedron_type, frequency) tuples
+- `comparisons` (list of tuples): Pairs of shape and string frequency.
 - `save_path` (str, optional): Custom save path. Uses config default if not provided.
 
 ## Documentation Methods
 
 ### `create_documentation(output_dir: Optional[str] = None)`
 
-Generate comprehensive coordinate documentation.
+Generate coordinate documentation in an explicit destination directory.
 
 ```python
-ivm.create_documentation()  # Uses default output directory
-ivm.create_documentation('custom_docs')  # Custom directory
+ivm.create_documentation('output/coordinate_docs')
 ```
 
 **Parameters:**
-- `output_dir` (str, optional): Custom output directory. Uses config default if not provided.
+- `output_dir` (str): Directory for the generated Markdown.
 
 ### `create_comprehensive_visualizations()`
 
@@ -151,9 +145,6 @@ ivm.list_available_data()
 # Plot polyhedron
 ivm.plot_polyhedron('tetrahedron', '1')
 
-# Create animation
-ivm.animate_transformation('tetrahedron', '2', frames=60)
-
 # Compare polyhedrons
 ivm.compare_polyhedrons([('tetrahedron', '1'), ('cube', '1')])
 ```
@@ -164,7 +155,7 @@ ivm.compare_polyhedrons([('tetrahedron', '1'), ('cube', '1')])
 ivm.create_comprehensive_output_package()
 
 # Generate documentation
-ivm.create_documentation()
+ivm.create_documentation('output/coordinate_docs')
 
 # Create HTML interface
 ivm.create_html_visualizations()
@@ -177,12 +168,14 @@ ivm.run_tests()
 ```python
 from ivm_package.config import IVMConfig
 
-# Use custom config
-config = IVMConfig("custom_config.json")
-ivm = IVMSystem()  # Uses default config
+config = IVMConfig('configs/ivm_coordinates_organized.json')
+ivm = IVMSystem()
+ivm.config = config
+ivm.visualizer.config = config
+ivm.visualizer.load_coordinates(config.config_file)
 
-# The system uses configuration for paths and settings
-ivm.plot_polyhedron('tetrahedron', '1')  # Uses config settings
+# Save using the assigned configuration's plot path.
+ivm.plot_polyhedron('tetrahedron', '1')
 ```
 
 ## Integration
@@ -200,86 +193,47 @@ coords = ivm.coordinates
 viz = ivm.visualizer
 
 # Use directly
-data = coords.get_polyhedron('tetrahedron', '1')
+data = coords.get_polyhedron('tetrahedron', 1)
 viz.plot_polyhedron('tetrahedron', '1')
 ```
 
 ### With Configuration
-```python
-from ivm_package.config import IVMConfig
 
-# Custom configuration affects entire system
-config = IVMConfig("custom_config.json")
-ivm = IVMSystem()  # System uses config settings
-
-# All operations use custom settings
-ivm.plot_polyhedron('tetrahedron', '1')  # Uses custom paths
-```
+`IVMConfig` supplies a JSON catalog and default output paths. Assign a custom configuration and load its catalog on the underlying visualizer as shown above. [Configuration API](config.md)
 
 ## Command Line Interface
 
-The IVMSystem class powers the main command-line interface:
+The `run.py` CLI initializes `IVMSystem`. Run these examples from the checkout root after setup. [Current quickstart](../guides/quickstart-current.md)
 
 ```bash
-# List available data
-python src/ivm_system.py list
-
-# Plot polyhedron
-python src/ivm_system.py plot tetrahedron 1
-
-# Create animations
-python src/ivm_system.py animate tetrahedron 2
-
-# Compare polyhedrons
-python src/ivm_system.py compare --comparisons tetrahedron 1 cube 1
-
-# Generate documentation
-python src/ivm_system.py docs
-
-# Create comprehensive output
-python src/ivm_system.py comprehensive
-
-# Run tests
-python src/ivm_system.py test
+.venv/bin/python run.py list
+mkdir -p output
+MPLBACKEND=Agg .venv/bin/python run.py plot tetrahedron 1 --output output/tetrahedron.png
+MPLBACKEND=Agg .venv/bin/python run.py compare --comparisons tetrahedron 1 cube 1 --output output/compare.png
+MPLBACKEND=Agg .venv/bin/python -m unittest discover -s tests -v
 ```
 
 ## Error Handling
 
 ### Common Exceptions
 
-#### `ValueError`
-- Raised when polyhedron type not found
-- Raised when frequency not found for polyhedron type
-- Raised when invalid parameters provided
-
-#### `FileNotFoundError`
-- Raised when output directories cannot be created
-- Raised when config files are missing
+Coordinate lookup raises `ValueError` for an unknown shape or frequency. The plotting wrapper reports unavailable data and returns. File writes can raise `OSError`.
 
 ### Error Handling Patterns
 ```python
 try:
-    ivm.plot_polyhedron('tetrahedron', '1')
-except ValueError as e:
-    print(f"Plotting failed: {e}")
-    # Handle gracefully
+    data = ivm.coordinates.get_polyhedron('tetrahedron', 1)
+except ValueError as error:
+    print(f"Coordinate lookup failed: {error}")
 ```
 
 ## Performance Considerations
 
-- **Large polyhedron handling**: Optimized for frequency 4 tetrahedrons (35 spheres)
-- **Animation generation**: Efficient for 60+ frame animations
-- **Memory management**: Progressive coordinate loading
-- **File I/O optimization**: Batch processing for multiple outputs
+Use the coordinate API for catalog lookups and exports with plotting imports deferred. Animation work grows with the chosen frame count and figure size. [Coordinate-only API](README.md#coordinate-only-use)
 
 ## Configuration Integration
 
-The system integrates with IVMConfig for:
-
-- **Output path management**: Standardized file naming and locations
-- **Visualization settings**: Figure sizes, camera angles, DPI
-- **Animation parameters**: Frame counts, intervals
-- **Directory management**: Automatic creation and cleanup
+The system stores an `IVMConfig` instance and loads the visualizer's coordinate data during initialization. Configure output paths on the visualizer or pass explicit destinations to plotting and animation methods. [Visualizer API](visualizer.md)
 
 ## Extension Points
 
@@ -298,7 +252,7 @@ class CustomIVMSystem(IVMSystem):
 ivm = IVMSystem()
 
 # Integrate with other visualization tools
-data = ivm.coordinates.get_polyhedron('tetrahedron', '1')
+data = ivm.coordinates.get_polyhedron('tetrahedron', 1)
 # Process with external tools
 ```
 
@@ -318,7 +272,7 @@ else:
 ### Individual Component Testing
 ```python
 # Test individual components through the system
-ivm.coordinates.get_polyhedron('tetrahedron', '1')  # Test coordinates
+ivm.coordinates.get_polyhedron('tetrahedron', 1)  # Test coordinates
 ivm.visualizer.plot_polyhedron('tetrahedron', '1')  # Test visualization
 ```
 
@@ -347,10 +301,8 @@ ivm.create_comprehensive_output_package()  # Single call for everything
 ```
 
 ### Memory Management
-```python
-# System manages memory automatically
-ivm.animate_transformation('tetrahedron', '4', frames=120)  # Large animation
-```
+
+The visualizer retains the animation's frame data until it finishes the save. [Visualizer API](visualizer.md)
 
 ### File I/O Optimization
 ```python
@@ -363,18 +315,14 @@ ivm.create_all_polyhedron_visualizations()  # 30+ files efficiently
 ### Graceful Degradation
 ```python
 try:
-    ivm.plot_polyhedron('invalid_type', '1')
+    model = ivm.coordinates.get_polyhedron('invalid_type', 1)
 except ValueError:
-    print("Invalid polyhedron type - using default")
-    ivm.plot_polyhedron('tetrahedron', '1')
+    model = ivm.coordinates.get_polyhedron('tetrahedron', 1)
+ivm.plot_polyhedron(model.polyhedron_type, str(model.frequency))
 ```
 
 ### Configuration Fallbacks
-```python
-# System works even with missing config
-config = IVMConfig("missing_file.json")  # Falls back to defaults
-ivm = IVMSystem()  # Works with default config
-```
+The default checkout catalog is loaded from `configs/ivm_coordinates.json`. A missing file prompts the visualizer to load its built-in frequency-one tetrahedron. [Visualizer catalog loading](visualizer.md)
 
 ## Educational Value
 
@@ -390,7 +338,7 @@ ivm.compare_polyhedrons([('tetrahedron', '1'), ('tetrahedron', '2')])
 ### Research Platform
 ```python
 # Mathematical validation
-ivm.coordinates.get_polyhedron('tetrahedron', '1')
+ivm.coordinates.get_polyhedron('tetrahedron', 1)
 # Analyze coordinate properties
 ```
 
