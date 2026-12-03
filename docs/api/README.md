@@ -4,7 +4,7 @@
 | --- | --- |
 | [Coordinates](coordinates.md) | Read the built-in catalog, list integer frequencies and export coordinate data. |
 | [Configuration](config.md) | Read the JSON-backed catalog, configuration objects and generated paths. |
-| [Visualizer](visualizer.md) | Load coordinates, save plots and comparisons, and check animation behavior. |
+| [Visualizer](visualizer.md) | Load coordinates and save PNG plots, GIF animations and comparisons. |
 | [System interface](system.md) | Use the wrapper that connects the coordinate and visualization components. |
 
 ## Coordinate-only use

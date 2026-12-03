@@ -35,6 +35,8 @@ class IVMSystem:
     def animate_transformation(self, polyhedron_type: str, frequency: str,
                               frames: Optional[int] = None, save_path: Optional[str] = None):
         """Animate sphere-to-vector transformation"""
+        if frames is None:
+            frames = self.config.visualization_config.animation_frames
         self.visualizer.animate_sphere_to_vector(
             polyhedron_type, frequency,
             frames=frames,

@@ -40,13 +40,17 @@ viz.plot_polyhedron('tetrahedron', '2', show_vectors=True)
 
 ### `animate_sphere_to_vector(polyhedron_type: str, frequency: str, frames: int = 30, interval: int = 100, save_path: Optional[str] = None)`
 
-This method expects a figure from `setup_plot()`. With Matplotlib 3.11.2, its callback receives an integer frame index where it expects frame data. The resulting `TypeError` interrupts GIF saving. [Tracked issue](https://github.com/docxology/godel_ivm/issues/13)
+The method creates a figure when needed. Call `setup_plot()` first to choose the figure size or viewing angle.
+
+```python
+viz.animate_sphere_to_vector('tetrahedron', '1', frames=3, save_path='tetrahedron.gif')
+```
 
 **Parameters:**
 - `polyhedron_type` (str): Polyhedron type
 - `frequency` (str): Frequency as string
 - `frames` (int): Positive number of steps. The animation includes the initial frame.
-- `interval` (int): Matplotlib animation interval in milliseconds. The method requests 30 frames per second from the GIF writer.
+- `interval` (int): Matplotlib animation interval in milliseconds. The GIF writer uses 30 frames per second.
 - `save_path` (str, optional): Custom save path. Uses config default if not provided.
 
 ### `compare_polyhedrons(polyhedrons: List[Tuple[str, str]], save_path: Optional[str] = None)`
@@ -98,7 +102,6 @@ Generate complete output package with all visualizations.
 
 ### Animation System
 - The visualizer includes sphere-to-vector, growth and rotation animation methods.
-- See the sphere-to-vector method above for its current behavior with the documented runtime.
 
 ### Advanced Visualizations
 - **Vector field visualizations** showing IVM structure
@@ -132,7 +135,7 @@ viz.plot_polyhedron('cube', '1', save_path='custom_cube.png')
 
 ### Animation Creation
 
-The animation signature and current GIF-saving limitation are documented under [Plotting Methods](#plotting-methods). The static examples above run on the current environment.
+See [Plotting Methods](#plotting-methods) for the sphere-to-vector GIF example and its parameters.
 
 ### Advanced Visualizations
 ```python
