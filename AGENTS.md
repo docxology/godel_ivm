@@ -92,11 +92,15 @@ This software package (`godel_ivm`) provides:
 - **`IVMSystem`**: High-level interface integrating all components
 - **`IVMConfig`**: Configuration management for paths and settings
 
-### Output Categories
-1. **Static Visualizations** (9 PNG files): Concept diagrams and mathematical relationships
-2. **Animations** (8 GIF files): Transformation sequences and growth patterns
-3. **Interactive HTML** (multiple files): Web-based exploration interface
-4. **Documentation** (16 files): API reference, mathematical foundations, guides
+### Output Locations
+
+- [Existing visualizations](outputs/) include PNG plots, GIF animations, and
+  HTML examples.
+- The [manuscript build](docs/reproduce.md) writes the geometry fixture,
+  figure, PDF, HTML, and validation receipts to `output/` in the detached
+  project worktree.
+- Use the [documentation index](docs/README.md) for maintained guides and
+  the coordinate reference.
 
 ### Design Philosophy
 - **No popups**: All outputs are file-based for offline viewing
