@@ -168,13 +168,9 @@ Examples from the repository root:
                 sys.exit(1)
 
             # Parse comparisons (polyhedron frequency pairs)
-            comparisons = []
-            for i in range(0, len(args.comparisons), 2):
-                if i + 1 < len(args.comparisons):
-                    poly_type = args.comparisons[i]
-                    freq = args.comparisons[i + 1]
-                    comparisons.append((poly_type, freq))
-
+            if len(args.comparisons) % 2:
+                parser.error(f"missing frequency for {args.comparisons[-1]!r} in --comparisons")
+            comparisons = list(zip(args.comparisons[::2], args.comparisons[1::2]))
             system.compare_polyhedrons(comparisons, save_path=args.output)
 
         elif args.command == 'docs':
