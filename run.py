@@ -121,12 +121,9 @@ This script provides unified access to all IVM system functionality:
             if not args.comparisons:
                 print("❌ Error: compare command requires polyhedron comparisons")
                 sys.exit(1)
-            comparisons = []
-            for i in range(0, len(args.comparisons), 2):
-                if i + 1 < len(args.comparisons):
-                    poly_type = args.comparisons[i]
-                    freq = args.comparisons[i + 1]
-                    comparisons.append((poly_type, freq))
+            if len(args.comparisons) % 2:
+                parser.error(f"missing frequency for {args.comparisons[-1]!r} in --comparisons")
+            comparisons = list(zip(args.comparisons[::2], args.comparisons[1::2]))
             system.compare_polyhedrons(comparisons, save_path=args.output)
 
         elif args.command == 'docs':
