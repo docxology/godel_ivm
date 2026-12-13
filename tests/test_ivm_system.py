@@ -11,7 +11,6 @@ import json
 import subprocess
 import tempfile
 from pathlib import Path
-from unittest.mock import patch, MagicMock
 
 from PIL import Image
 
@@ -154,14 +153,13 @@ class TestIVMVisualizer(unittest.TestCase):
         self.assertEqual(self.visualizer.figure.get_label(), '')
 
     def test_polyhedron_plotting(self):
-        """Test plotting functionality"""
-        # Test plotting tetrahedron (should not raise errors)
-        try:
-            # Mock plt.show() to avoid blocking in tests
-            with patch('matplotlib.pyplot.show'):
-                self.visualizer.plot_polyhedron('tetrahedron', 1)
-        except Exception as e:
-            self.fail(f"Plotting tetrahedron raised an exception: {e}")
+        """Render a real polyhedron plot to a temporary file."""
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'tetrahedron.png'
+            self.visualizer.plot_polyhedron('tetrahedron', 1, save_path=str(output))
+            with Image.open(output) as plot:
+                self.assertEqual(plot.format, 'PNG')
+                plot.verify()
 
     def test_animation_frame_creation(self):
         """Test animation frame creation"""
@@ -213,14 +211,15 @@ class TestIVMVisualizer(unittest.TestCase):
                 self.assertEqual(animation.n_frames, 3)
 
     def test_compare_polyhedrons(self):
-        """Test polyhedron comparison functionality"""
+        """Render a real comparison plot to a temporary file."""
         polyhedrons = [('tetrahedron', 1), ('cube', 1)]
 
-        try:
-            with patch('matplotlib.pyplot.show'):
-                self.visualizer.compare_polyhedrons(polyhedrons)
-        except Exception as e:
-            self.fail(f"Comparing polyhedrons raised an exception: {e}")
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'comparison.png'
+            self.visualizer.compare_polyhedrons(polyhedrons, save_path=str(output))
+            with Image.open(output) as plot:
+                self.assertEqual(plot.format, 'PNG')
+                plot.verify()
 
     def test_documentation_creation(self):
         """Test documentation creation"""
