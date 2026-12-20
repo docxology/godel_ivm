@@ -244,9 +244,10 @@ config.cleanup_temp_files(older_than_hours=24)
 ### With IVMCoordinates
 
 `IVMCoordinates` uses integer frequencies and returns a `PolyhedronData`
-object from its separate built-in catalog. For frequency one, the built-in
-tetrahedron is labelled `first` and the default JSON record is labelled
-`correct`.
+object from its separate built-in catalog. For frequency one, the loaded
+built-in tetrahedron and the default JSON record both use the `correct`
+orientation. The later `correct` assignment in the built-in loader replaces
+the initial `first` record for this frequency.
 
 ```python
 from ivm_package.config import IVMConfig
