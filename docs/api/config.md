@@ -1,10 +1,6 @@
-# IVMConfig API Documentation
+# IVMConfig
 
-Complete API documentation for the IVMConfig class.
-
-## Overview
-
-The `IVMConfig` class manages configuration settings, output paths, and coordinate data loading for the IVM system.
+`IVMConfig` loads JSON coordinate catalogs and manages visualization settings and output paths.
 
 ## Constructor
 
@@ -12,8 +8,18 @@ The `IVMConfig` class manages configuration settings, output paths, and coordina
 IVMConfig(config_file: Optional[str] = None)
 ```
 
-**Parameters:**
-- `config_file` (str, optional): Custom config file path. Uses default if not provided.
+`config_file` defaults to `configs/ivm_coordinates.json`. Relative catalog
+and output paths resolve from the current working directory. Construction first
+creates the four default output directories, then reads the catalog. For a
+missing catalog it attempts to write a fallback containing only tetrahedron
+frequency `'1'`, with orientation `correct`. Prefer a path with an explicit
+parent directory when creating a catalog. The save method calls
+`os.makedirs(os.path.dirname(config_file))` before opening the file.
+
+The `ivm_package.config` module constructs `default_config` during import, with
+the same filesystem behavior. The separate package-level `get_config()` helper
+lazily creates and reuses its own `IVMConfig` instance. Calling
+`ivm_package.config.reset_config()` clears the lazy instance.
 
 ## Configuration Access
 
@@ -27,13 +33,40 @@ Output directory paths for plots, animations, docs.
 
 ### `polyhedron_data` (Dict)
 
-Loaded coordinate data for all polyhedrons.
+The loaded catalog maps polyhedron names to string frequency keys. Records in
+the [default catalog](../../configs/ivm_coordinates.json) and the
+[organized catalog](../../configs/ivm_coordinates_organized.json) have
+`frequency` (integer), `sphere_count` (integer), `coordinates` (lists of
+three numbers), `polyhedron_type` (string) and `orientation` (string) fields.
+The loader keeps the JSON values as read. Use `len(record['coordinates'])`
+to count coordinate triples. The organized tetrakaidecahedron record at
+frequency `'1'` declares 38 spheres and contains 24 triples.
 
 ### `constants` (Dict)
 
 Mathematical constants used in calculations.
 
+## Catalog methods
+
+| Method | Return or effect |
+| --- | --- |
+| `list_polyhedron_types() -> list[str]` | Lists the keys in the loaded catalog. |
+| `list_frequencies(polyhedron_type: str) -> list[str]` | Lists string frequency keys for the selected polyhedron. |
+| `get_polyhedron_data(polyhedron_type: str, frequency: str) -> dict` | Returns the stored record, including its metadata, by reference. |
+| `get_coordinates(polyhedron_type: str, frequency: str)` | Returns the stored coordinate sequence. JSON triples are lists and the newly created in-memory fallback uses tuples. |
+| `get_sphere_count(polyhedron_type: str, frequency: str) -> int` | Returns the record's declared sphere count. |
+| `get_orientation(polyhedron_type: str, frequency: str) -> str` | Returns the record's orientation value. |
+| `add_polyhedron_data(polyhedron_type: str, frequency: str, data: dict) -> None` | Inserts or replaces the entry in memory, then calls `save_coordinates()` to write the whole catalog. |
+| `save_coordinates() -> None` | Rewrites the configured JSON file in place. |
+| `cleanup_temp_files(older_than_hours: int = 24) -> None` | Uses a nonrecursive `*` glob in the configured temp directory and attempts to remove matches older than the cutoff by modification time. Removal errors are ignored. |
+| `get_config_summary() -> dict` | Returns `config_file`, the number of `polyhedron_types`, the two settings dataclasses as dictionaries and `constants`. |
+
 ## Path Generation Methods
+
+These methods join a filename to the configured output directory. They return
+strings and leave file creation to the caller. `generate_index_path()` uses
+`coordinates_index.md`, and `get_temp_path(filename)` joins that filename to
+`temp_dir`.
 
 ### `generate_plot_path(polyhedron_type: str, frequency: str, show_vectors: bool = False) -> str`
 
@@ -123,7 +156,7 @@ print(config.constants['golden_ratio'])  # 1.618033988749895
 
 ### Custom Configuration
 ```python
-# Use the alternate catalog in the checkout.
+# Load the alternate geometry catalog explicitly.
 config = IVMConfig("configs/ivm_coordinates_organized.json")
 
 # Modify settings
@@ -134,6 +167,10 @@ config.output_paths.plots_dir = "custom_plots"
 plot_path = config.generate_plot_path('tetrahedron', '1')
 anim_path = config.generate_animation_path('tetrahedron', '1')
 ```
+
+The two JSON catalogs describe different coordinate sets. For example, the
+default frequency-`'3'` tetrahedron is labelled `correct`, and the organized
+record is labelled `first` and has different coordinates.
 
 ### Path Generation
 ```python
@@ -205,6 +242,13 @@ config.cleanup_temp_files(older_than_hours=24)
 ## Integration
 
 ### With IVMCoordinates
+
+`IVMCoordinates` uses integer frequencies and returns a `PolyhedronData`
+object from its separate built-in catalog. For frequency one, the loaded
+built-in tetrahedron and the default JSON record both use the `correct`
+orientation. The later `correct` assignment in the built-in loader replaces
+the initial `first` record for this frequency.
+
 ```python
 from ivm_package.config import IVMConfig
 from ivm_package.coordinates import IVMCoordinates
@@ -217,6 +261,15 @@ built_in_record = coords.get_polyhedron('tetrahedron', 1)
 ```
 
 ### With IVMVisualizer
+
+Attach the config for default plot filenames and load the catalog explicitly
+to select the data being plotted. If a path is missing when
+`IVMVisualizer.load_coordinates()` runs, the visualizer uses its own
+in-memory tetrahedron fallback. Constructing `IVMConfig` first can already
+have written its fallback JSON at that path. The system wrapper owns a
+separate built-in `IVMCoordinates` instance and loads the visualizer's
+catalog independently.
+
 ```python
 from ivm_package.config import IVMConfig
 from ivm_package.visualizer import IVMVisualizer
@@ -230,36 +283,15 @@ viz.load_coordinates(config.config_file)
 viz.plot_polyhedron('tetrahedron', '1')
 ```
 
-## Performance Considerations
-
-- **Catalog loading**: Configuration loads its JSON catalog during construction.
-- **Directory creation**: Automatic creation of output directories
-- **File management**: Efficient path generation and file handling
-- **Memory efficient**: Configuration data cached appropriately
-
 ## Error Handling
 
-### Common Exceptions
-
-#### `ValueError`
-- Raised when polyhedron type not found
-- Raised when frequency not found for polyhedron type
-- Raised when invalid parameters provided
-
-#### `OSError`
-- Raised when file operations fail
-- Raised when directory creation fails
-
-### Error Handling Patterns
-
-When the configured JSON file is missing, the loader attempts to write its default coordinates there. Use the checkout's existing file when you want its full catalog.
-
-```python
-try:
-    config = IVMConfig('configs/ivm_coordinates.json')
-except OSError as error:
-    print(f"Could not load coordinate configuration: {error}")
-```
+- Catalog access raises `ValueError` for an unknown shape or frequency.
+  Accessors can raise `KeyError` if a parsed record lacks a required field.
+- A malformed JSON file raises `json.JSONDecodeError`. The loader only
+  attempts fallback creation for a missing path.
+- File and directory failures can raise `OSError`. A failed catalog write can
+  leave changed in-memory entries or a partially written file. Cleanup ignores
+  errors from removal, while modification-time lookup errors can propagate.
 
 ## Configuration Extensions
 
@@ -294,8 +326,3 @@ def validate_config(config):
 
     return True
 ```
-
----
-
-*This API documentation provides complete reference for the IVMConfig class, the configuration management component of the IVM Polyhedron Visualization System.*
-
