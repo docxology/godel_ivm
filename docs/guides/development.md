@@ -32,7 +32,7 @@ docs/
 
 ### Prerequisites
 ```bash
-# Python 3.7+ with development tools
+# Python 3.11+ with development tools
 python3 -m pip install --upgrade pip setuptools wheel
 
 # Development dependencies

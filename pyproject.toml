@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "godel-ivm"
+version = "1.0.0"
+description = "IVM polyhedron coordinate data and visualization system based on Synergetics geometry"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = [
+    "numpy>=2.0",
+    "matplotlib>=3.8",
+    "Pillow>=10",
+]
+
+[project.optional-dependencies]
+dev = [
+    "scipy>=1.11",
+]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+py-modules = ["ivm_system"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

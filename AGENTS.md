@@ -33,7 +33,7 @@ Noel Coughlin's paper extends Synergetics by:
 1. **Coordinate Mapping**: Precisely mapping IVM coordinates to Cartesian x,y,z coordinates
 2. **Quantum Visualization**: Explaining how spheres transform into vectors and vice versa
 3. **Multiple Orientations**: Providing both "First Orientation" and "Correct Orientation" coordinate sets
-4. **Frequency Specifications**: Detailing coordinates for multiple frequencies (F0 through F12) of six polyhedrons
+4. **Frequency Specifications**: Detailing coordinates for multiple frequencies of six polyhedrons (the software catalog loads the complete records: tetrahedron frequencies 0–4 and frequency 1 for each other shape)
 5. **Gödel discussion**: The source presents a philosophical claim about Synergetics and incompleteness. The software checks coordinate and visual behavior.
 
 ### Key Theoretical Claims (from Coughlin's paper)
@@ -44,14 +44,17 @@ Noel Coughlin's paper extends Synergetics by:
 
 Coughlin's paper provides coordinate specifications for six symmetrical polyhedrons:
 
-| Polyhedron | Prime Vertices | Frequencies Specified | Sphere Counts |
-|------------|----------------|----------------------|---------------|
-| **Tetrahedron** | 4 | 0, 1, 2, 3, 4, 6, 12 | 1, 4, 10, 20, 35, 84, 455 |
-| **Octahedron** | 6 | 1, 2, 3, 6 | 6, 19, 44, varies |
-| **Cube** | 8 | 1, 2 | 14, 63 |
-| **Cuboctahedron (VE)** | 12 | 1, 2, 3 | 13, 55, varies |
-| **Truncated Tetrahedron** | 12 | 1, 4 | 12, varies |
-| **Tetrakaidecahedron** | 24 | 1, 2 | 38, varies |
+| Polyhedron | Prime Vertices | Frequencies Specified in Paper | Sphere Counts (Specified) | Loaded in Catalog |
+|------------|----------------|--------------------------------|---------------------------|-------------------|
+| **Tetrahedron** | 4 | 0, 1, 2, 3, 4, 6, 12 | 1, 4, 10, 20, 35, 84, 455 | 0, 1, 2, 3, 4 |
+| **Octahedron** | 6 | 1, 2, 3, 6 | 6, 19, 44, varies | 1 |
+| **Cube** | 8 | 1, 2 | 14, 63 | 1 |
+| **Cuboctahedron (VE)** | 12 | 1, 2, 3 | 13, 55, varies | 1 |
+| **Truncated Tetrahedron** | 12 | 1, 4 | 12, varies | 1 |
+| **Tetrakaidecahedron** | 24 | 1, 2 | 38, varies | 1 |
+
+Frequencies listed as specified but not loaded are partial in the checked-in
+extraction and are not advertised as complete datasets.
 
 ## 🔄 Core Concepts Visualized
 

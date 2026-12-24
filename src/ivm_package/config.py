@@ -6,9 +6,18 @@ Handles all configuration data, coordinate loading, and output management
 
 import json
 import os
+from pathlib import Path
 from typing import Dict, List, Tuple, Optional, Any
 from dataclasses import dataclass, asdict
 import numpy as np
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+_DEFAULT_CONFIG_FILE = _REPO_ROOT / "configs" / "ivm_coordinates.json"
+
+
+def _env_flag(name: str) -> bool:
+    """Interpret common truthy environment flag values."""
+    return os.environ.get(name, "").strip().lower() in {"1", "true", "yes", "on"}
 
 @dataclass
 class VisualizationConfig:
@@ -35,14 +44,23 @@ class IVMConfig:
     """Configuration manager for IVM system"""
 
     def __init__(self, config_file: Optional[str] = None):
-        self.config_file = config_file or "configs/ivm_coordinates.json"
+        requested = config_file if config_file is not None else os.environ.get("IVM_CONFIG_FILE")
+        self.config_file = requested or str(_DEFAULT_CONFIG_FILE)
+        self.debug = _env_flag("IVM_DEBUG")
         self.visualization_config = VisualizationConfig()
         self.output_paths = OutputPaths()
+        output_root = os.environ.get("IVM_OUTPUT_DIR")
+        if output_root:
+            self.output_paths = OutputPaths(
+                plots_dir=os.path.join(output_root, "plots"),
+                animations_dir=os.path.join(output_root, "animations"),
+                docs_dir=os.path.join(output_root, "docs"),
+                temp_dir=os.path.join(output_root, "temp"),
+            )
         self.polyhedron_data: Dict[str, Dict[str, Dict[str, Any]]] = {}
         self.constants: Dict[str, float] = {}
 
-        # Ensure output directories exist
-        self._ensure_output_dirs()
+        # Output directories are created lazily when a write happens.
 
         # Load coordinate data
         self._load_coordinates()
@@ -50,20 +68,21 @@ class IVMConfig:
         # Load constants
         self._load_constants()
 
-    def _ensure_output_dirs(self):
-        """Ensure all output directories exist"""
+    def ensure_output_dirs(self):
+        """Create configured output directories when writing output."""
         for path in [self.output_paths.plots_dir, self.output_paths.animations_dir,
                     self.output_paths.docs_dir, self.output_paths.temp_dir]:
             os.makedirs(path, exist_ok=True)
 
     def _load_coordinates(self):
         """Load coordinate data from config file"""
-        if os.path.exists(self.config_file):
-            with open(self.config_file, 'r') as f:
-                self.polyhedron_data = json.load(f)
-        else:
-            # Create default coordinate data
-            self._create_default_coordinates()
+        if not os.path.exists(self.config_file):
+            raise FileNotFoundError(
+                f"Coordinate catalog not found: {self.config_file}. "
+                "Set IVM_CONFIG_FILE or pass an explicit config_file."
+            )
+        with open(self.config_file, 'r') as f:
+            self.polyhedron_data = json.load(f)
 
     def _load_constants(self):
         """Load mathematical constants"""
@@ -75,30 +94,11 @@ class IVMConfig:
             'sqrt_1_8': 0.353553391
         }
 
-    def _create_default_coordinates(self):
-        """Create default coordinate data if config file doesn't exist"""
-        self.polyhedron_data = {
-            'tetrahedron': {
-                '1': {
-                    'frequency': 1,
-                    'sphere_count': 4,
-                    'orientation': 'correct',
-                    'coordinates': [
-                        (0.353553, 0.353553, 0.353553),
-                        (-0.353553, -0.353553, 0.353553),
-                        (0.353553, -0.353553, -0.353553),
-                        (-0.353553, 0.353553, -0.353553)
-                    ]
-                }
-            }
-        }
-
-        # Save default data
-        self.save_coordinates()
-
     def save_coordinates(self):
         """Save coordinate data to config file"""
-        os.makedirs(os.path.dirname(self.config_file), exist_ok=True)
+        parent = os.path.dirname(self.config_file)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
         with open(self.config_file, 'w') as f:
             json.dump(self.polyhedron_data, f, indent=2)
 
@@ -197,6 +197,7 @@ class IVMConfig:
         """Get summary of current configuration"""
         return {
             'config_file': self.config_file,
+            'debug': self.debug,
             'polyhedron_types': len(self.polyhedron_data),
             'visualization_config': asdict(self.visualization_config),
             'output_paths': asdict(self.output_paths),
@@ -205,6 +206,10 @@ class IVMConfig:
 
 # Global config instance
 _config_instance = None
+
+def default_config_path() -> str:
+    """Return the repository-relative default catalog path."""
+    return str(_DEFAULT_CONFIG_FILE)
 
 def get_config() -> IVMConfig:
     """Get global config instance (singleton pattern)"""
@@ -217,6 +222,3 @@ def reset_config():
     """Reset global config instance"""
     global _config_instance
     _config_instance = None
-
-# Default configuration for easy access
-default_config = IVMConfig()

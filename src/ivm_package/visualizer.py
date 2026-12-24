@@ -8,23 +8,44 @@ import numpy as np
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d import Axes3D
 import matplotlib.animation as animation
+from pathlib import Path
 from typing import List, Tuple, Optional, Dict
 import json
 import os
 
+_DEFAULT_CATALOG = Path(__file__).resolve().parents[2] / 'configs' / 'ivm_coordinates.json'
+
 class IVMVisualizer:
     """3D visualization engine for IVM polyhedrons"""
 
-    def __init__(self):
+    def __init__(self, config=None):
         self.figure = None
         self.ax = None
         self.polyhedron_data = {}
         self.animation_frames = []
         self.current_frame = 0
-        self.config = None
+        self.config = config
 
-    def setup_plot(self, figsize=(12, 9), elevation=20, azimuth=45):
+    def _ensure_parent_dir(self, path: str):
+        parent = os.path.dirname(path)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+
+    def _ensure_output_dirs(self):
+        for path in ('outputs/plots', 'outputs/animations', 'outputs/docs', 'outputs/temp'):
+            os.makedirs(path, exist_ok=True)
+        if self.config is not None:
+            self.config.ensure_output_dirs()
+
+    def setup_plot(self, figsize=None, elevation=None, azimuth=None):
         """Initialize 3D plot with proper styling"""
+        if self.config is not None:
+            figsize = figsize or self.config.visualization_config.figsize
+            elevation = elevation if elevation is not None else self.config.visualization_config.elevation
+            azimuth = azimuth if azimuth is not None else self.config.visualization_config.azimuth
+        figsize = figsize or (12, 9)
+        elevation = 20 if elevation is None else elevation
+        azimuth = 45 if azimuth is None else azimuth
         self.figure = plt.figure(figsize=figsize)
         self.ax = self.figure.add_subplot(111, projection='3d')
 
@@ -44,32 +65,14 @@ class IVMVisualizer:
         self.ax.grid(True, alpha=0.3)
         self.ax.set_facecolor('white')
 
-    def load_coordinates(self, filename: str = 'configs/ivm_coordinates.json'):
-        """Load coordinate data from JSON file"""
-        try:
-            with open(filename, 'r') as f:
-                self.polyhedron_data = json.load(f)
-        except FileNotFoundError:
-            print(f"Warning: {filename} not found. Using default coordinates.")
-            self._create_default_coordinates()
-
-    def _create_default_coordinates(self):
-        """Create default coordinate data if file not found"""
-        self.polyhedron_data = {
-            'tetrahedron': {
-                '1': {
-                    'coordinates': [
-                        (0.353553, 0.353553, 0.353553),
-                        (-0.353553, -0.353553, 0.353553),
-                        (0.353553, -0.353553, -0.353553),
-                        (-0.353553, 0.353553, -0.353553)
-                    ],
-                    'sphere_count': 4,
-                    'frequency': 1,
-                    'orientation': 'correct'
-                }
-            }
-        }
+    def load_coordinates(self, filename: Optional[str] = None):
+        """Load coordinate data from the configured JSON catalog"""
+        if filename is None:
+            filename = self.config.config_file if self.config is not None else str(_DEFAULT_CATALOG)
+        if not os.path.exists(filename):
+            raise FileNotFoundError(f"Coordinate catalog not found: {filename}")
+        with open(filename, 'r') as f:
+            self.polyhedron_data = json.load(f)
 
     def plot_polyhedron(self, polyhedron_type: str, frequency: str,
                        sphere_radius: float = 0.02, sphere_color: str = 'blue',
@@ -78,19 +81,16 @@ class IVMVisualizer:
         """Plot a specific polyhedron"""
 
         if polyhedron_type not in self.polyhedron_data:
-            print(f"Error: Polyhedron type '{polyhedron_type}' not found.")
-            return
+            raise ValueError(f"Polyhedron type '{polyhedron_type}' not found.")
 
         if str(frequency) not in self.polyhedron_data[polyhedron_type]:
-            print(f"Error: Frequency {frequency} not found for {polyhedron_type}.")
-            return
+            raise ValueError(f"Frequency {frequency} not found for {polyhedron_type}.")
 
         poly_data = self.polyhedron_data[polyhedron_type][str(frequency)]
         coordinates = poly_data['coordinates']
 
         if not coordinates:
-            print(f"No coordinates found for {polyhedron_type} frequency {frequency}")
-            return
+            raise ValueError(f"No coordinates found for {polyhedron_type} frequency {frequency}")
 
         self.setup_plot()
 
@@ -123,36 +123,39 @@ class IVMVisualizer:
                 self.ax.set_ylim([-1, 1])
                 self.ax.set_zlim([-1, 1])
 
+        dpi = self.config.visualization_config.output_dpi if self.config else 300
         if save_path:
-            plt.savefig(save_path, dpi=300, bbox_inches='tight')
+            self._ensure_parent_dir(save_path)
+            plt.savefig(save_path, dpi=dpi, bbox_inches='tight')
             print(f"Plot saved to: {save_path}")
         else:
             # Save to default location if no path provided
             default_path = self.config.generate_plot_path(polyhedron_type, frequency, show_vectors) if self.config else f"outputs/plots/{polyhedron_type}_f{frequency}{'_vectors' if show_vectors else ''}.png"
-            plt.savefig(default_path, dpi=300, bbox_inches='tight')
+            self._ensure_parent_dir(default_path)
+            plt.savefig(default_path, dpi=dpi, bbox_inches='tight')
             print(f"Plot saved to: {default_path}")
 
         plt.close(self.figure)  # Close to prevent popup
 
     def animate_sphere_to_vector(self, polyhedron_type: str, frequency: str,
-                                frames: int = 30, interval: int = 100,
+                                frames: int = 30, interval: Optional[int] = None,
                                 save_path: Optional[str] = None):
         """Animate transformation from spheres to vectors"""
 
         if polyhedron_type not in self.polyhedron_data:
-            print(f"Error: Polyhedron type '{polyhedron_type}' not found.")
-            return
+            raise ValueError(f"Polyhedron type '{polyhedron_type}' not found.")
 
         if str(frequency) not in self.polyhedron_data[polyhedron_type]:
-            print(f"Error: Frequency {frequency} not found for {polyhedron_type}.")
-            return
+            raise ValueError(f"Frequency {frequency} not found for {polyhedron_type}.")
 
         poly_data = self.polyhedron_data[polyhedron_type][str(frequency)]
         coordinates = poly_data['coordinates']
 
         if not coordinates:
-            print(f"No coordinates found for {polyhedron_type} frequency {frequency}")
-            return
+            raise ValueError(f"No coordinates found for {polyhedron_type} frequency {frequency}")
+
+        if interval is None:
+            interval = self.config.visualization_config.animation_interval if self.config else 100
 
         # Clear previous animation data
         self.animation_frames = []
@@ -169,6 +172,7 @@ class IVMVisualizer:
                 save_path = self.config.generate_animation_path(polyhedron_type, frequency)
             else:
                 save_path = f"outputs/animations/{polyhedron_type}_f{frequency}_animation.gif"
+        self._ensure_parent_dir(save_path)
 
         try:
             ani = animation.FuncAnimation(
@@ -238,8 +242,14 @@ class IVMVisualizer:
 
         n_plots = len(polyhedrons)
         if n_plots == 0:
-            print("No polyhedrons specified for comparison")
-            return
+            raise ValueError("No polyhedrons specified for comparison")
+
+        # Validate every requested pair before creating any output.
+        for poly_type, freq in polyhedrons:
+            if poly_type not in self.polyhedron_data:
+                raise ValueError(f"Polyhedron type '{poly_type}' not found.")
+            if str(freq) not in self.polyhedron_data[poly_type]:
+                raise ValueError(f"Frequency {freq} not found for {poly_type}.")
 
         # Create subplots
         fig = plt.figure(figsize=(5 * n_plots, 4))
@@ -249,34 +259,36 @@ class IVMVisualizer:
         for i, (poly_type, freq) in enumerate(polyhedrons):
             ax = fig.add_subplot(1, n_plots, i + 1, projection='3d')
 
-            if poly_type in self.polyhedron_data and str(freq) in self.polyhedron_data[poly_type]:
-                coords = np.array(self.polyhedron_data[poly_type][str(freq)]['coordinates'])
-                color = colors[i % len(colors)]
+            coords = np.array(self.polyhedron_data[poly_type][str(freq)]['coordinates'])
+            color = colors[i % len(colors)]
 
-                ax.scatter(coords[:, 0], coords[:, 1], coords[:, 2],
-                          c=color, s=50, alpha=0.8, edgecolors='black')
+            ax.scatter(coords[:, 0], coords[:, 1], coords[:, 2],
+                      c=color, s=50, alpha=0.8, edgecolors='black')
 
-                # Auto-scale
-                max_range = np.max(np.abs(coords)) * 1.1
-                ax.set_xlim([-max_range, max_range])
-                ax.set_ylim([-max_range, max_range])
-                ax.set_zlim([-max_range, max_range])
+            # Auto-scale
+            max_range = np.max(np.abs(coords)) * 1.1
+            ax.set_xlim([-max_range, max_range])
+            ax.set_ylim([-max_range, max_range])
+            ax.set_zlim([-max_range, max_range])
 
-                ax.set_title(f'{poly_type.title()} F{freq}')
-                ax.set_xlabel('X')
-                ax.set_ylabel('Y')
-                ax.set_zlabel('Z')
-                ax.grid(True, alpha=0.3)
+            ax.set_title(f'{poly_type.title()} F{freq}')
+            ax.set_xlabel('X')
+            ax.set_ylabel('Y')
+            ax.set_zlabel('Z')
+            ax.grid(True, alpha=0.3)
 
         plt.tight_layout()
 
+        dpi = self.config.visualization_config.output_dpi if self.config else 300
         if save_path:
-            plt.savefig(save_path, dpi=300, bbox_inches='tight')
+            self._ensure_parent_dir(save_path)
+            plt.savefig(save_path, dpi=dpi, bbox_inches='tight')
             print(f"Comparison plot saved to: {save_path}")
         else:
             # Save to default location if no path provided
             default_path = self.config.generate_comparison_path(polyhedrons) if self.config else f"outputs/plots/comparison_{'_'.join([f'{p}_f{f}' for p, f in polyhedrons])}.png"
-            plt.savefig(default_path, dpi=300, bbox_inches='tight')
+            self._ensure_parent_dir(default_path)
+            plt.savefig(default_path, dpi=dpi, bbox_inches='tight')
             print(f"Comparison plot saved to: {default_path}")
 
         plt.close(fig)  # Close to prevent popup
@@ -323,6 +335,7 @@ class IVMVisualizer:
         print("Creating comprehensive polyhedron visualizations...")
 
         polyhedron_types = self.coordinates.list_polyhedrons()
+        failures = []
 
         for poly_type in polyhedron_types:
             frequencies = self.coordinates.list_frequencies(poly_type)
@@ -337,7 +350,9 @@ class IVMVisualizer:
                         self.plot_polyhedron(poly_type, freq, show_vectors=True)
 
                 except Exception as e:
-                    print(f"Warning: Could not create plot for {poly_type} F{freq}: {e}")
+                    message = f"Could not create plot for {poly_type} F{freq}: {e}"
+                    print(f"Warning: {message}")
+                    failures.append(message)
 
         # Create comparison plots
         # Compare tetrahedron frequencies
@@ -346,7 +361,9 @@ class IVMVisualizer:
             self.compare_polyhedrons(tetra_comparisons,
                                    save_path="outputs/plots/tetrahedron_comparison.png")
         except Exception as e:
-            print(f"Warning: Could not create tetrahedron comparison: {e}")
+            message = f"Could not create tetrahedron comparison: {e}"
+            print(f"Warning: {message}")
+            failures.append(message)
 
         # Compare different polyhedron types at frequency 1
         type_comparisons = [('tetrahedron', '1'), ('octahedron', '1'), ('cube', '1')]
@@ -354,13 +371,21 @@ class IVMVisualizer:
             self.compare_polyhedrons(type_comparisons,
                                    save_path="outputs/plots/polyhedron_types_comparison.png")
         except Exception as e:
-            print(f"Warning: Could not create polyhedron types comparison: {e}")
+            message = f"Could not create polyhedron types comparison: {e}"
+            print(f"Warning: {message}")
+            failures.append(message)
 
+        if failures:
+            raise RuntimeError(
+                f"Polyhedron visualizations failed for {len(failures)} item(s): "
+                + "; ".join(failures)
+            )
         print("Polyhedron visualizations complete!")
 
     def create_comprehensive_visualizations(self):
         """Create all comprehensive visualizations from xyz_clean.md"""
         print("Creating comprehensive visualizations...")
+        self._ensure_output_dirs()
 
         # 1. Godel vs Synergetics conceptual diagram
         self._create_godel_synergetics_diagram()
@@ -762,6 +787,7 @@ class IVMVisualizer:
     def create_comprehensive_animations(self):
         """Create all comprehensive animations from xyz_clean.md"""
         print("Creating comprehensive animations...")
+        self._ensure_output_dirs()
 
         # 1. Sphere-to-vector transformation animation
         self._create_sphere_vector_animation()
@@ -1177,6 +1203,7 @@ class IVMVisualizer:
     def create_additional_visualizations(self):
         """Create additional visualizations for deeper understanding"""
         print("Creating additional visualizations...")
+        self._ensure_output_dirs()
 
         # 1. Vector field visualizations
         self._create_vector_field_visualizations()
@@ -1446,21 +1473,24 @@ class IVMVisualizer:
 
     def _create_coordinate_system_demonstrations(self):
         """Create coordinate system demonstrations"""
+        from .coordinates import IVMCoordinates
+
+        catalog = IVMCoordinates()
+        first = np.array(catalog.get_polyhedron('tetrahedron', 1, 'first').coordinates)
+        correct = np.array(catalog.get_polyhedron('tetrahedron', 1, 'correct').coordinates)
+
         fig = plt.figure(figsize=(15, 5))
 
         # Section B (First) orientation
         ax1 = fig.add_subplot(131, projection='3d')
-        if 'tetrahedron' in self.polyhedron_data and '1' in self.polyhedron_data['tetrahedron']:
-            coords = np.array(self.polyhedron_data['tetrahedron']['1']['coordinates'])
-            ax1.scatter(coords[:, 0], coords[:, 1], coords[:, 2], c='red', s=100, alpha=0.8)
-            ax1.set_xlabel('X'), ax1.set_ylabel('Y'), ax1.set_zlabel('Z')
-            ax1.set_title('Section B Orientation\n(First - XYZ Aligned)')
-            ax1.set_box_aspect([1,1,1])
+        ax1.scatter(first[:, 0], first[:, 1], first[:, 2], c='red', s=100, alpha=0.8)
+        ax1.set_xlabel('X'), ax1.set_ylabel('Y'), ax1.set_zlabel('Z')
+        ax1.set_title('Section B Orientation\n(First - XYZ Aligned)')
+        ax1.set_box_aspect([1,1,1])
 
         # Section C (Correct) orientation
         ax2 = fig.add_subplot(132, projection='3d')
-        # Use same coordinates but with different labeling to show orientation difference
-        ax2.scatter(coords[:, 0], coords[:, 1], coords[:, 2], c='blue', s=100, alpha=0.8)
+        ax2.scatter(correct[:, 0], correct[:, 1], correct[:, 2], c='blue', s=100, alpha=0.8)
         ax2.set_xlabel('X'), ax2.set_ylabel('Y'), ax2.set_zlabel('Z')
         ax2.set_title('Section C Orientation\n(Correct - 45° Rotated)')
         ax2.set_box_aspect([1,1,1])
@@ -1469,18 +1499,21 @@ class IVMVisualizer:
         ax3 = fig.add_subplot(133)
         # Show transformation from first to correct orientation
         angles = np.linspace(0, 45, 20)
-        for i, angle in enumerate(angles):
-            rotated_x = coords[0, 0] * np.cos(np.radians(angle)) - coords[0, 1] * np.sin(np.radians(angle))
-            rotated_y = coords[0, 0] * np.sin(np.radians(angle)) + coords[0, 1] * np.cos(np.radians(angle))
+        rotated_x = rotated_y = None
+        for angle in angles:
+            rotated_x = first[0, 0] * np.cos(np.radians(angle)) - first[0, 1] * np.sin(np.radians(angle))
+            rotated_y = first[0, 0] * np.sin(np.radians(angle)) + first[0, 1] * np.cos(np.radians(angle))
             ax3.scatter(rotated_x, rotated_y, alpha=0.3, s=5, color='green')
-        ax3.scatter(coords[0, 0], coords[0, 1], c='red', s=100, label='Original')
-        ax3.scatter(rotated_x, rotated_y, c='blue', s=100, label='Rotated')
+        ax3.scatter(first[0, 0], first[0, 1], c='red', s=100, label='First (Section B)')
+        ax3.scatter(correct[0, 0], correct[0, 1], c='blue', s=100, label='Correct (Section C)')
         ax3.set_xlabel('X'), ax3.set_ylabel('Y')
         ax3.set_title('Coordinate Transformation')
         ax3.legend(), ax3.grid(True, alpha=0.3)
 
         plt.tight_layout()
-        plt.savefig('outputs/plots/coordinate_systems.png', dpi=300, bbox_inches='tight')
+        save_path = 'outputs/plots/coordinate_systems.png'
+        self._ensure_parent_dir(save_path)
+        plt.savefig(save_path, dpi=300, bbox_inches='tight')
         plt.close()
 
     def _create_3d_surface_plots(self):
@@ -1583,6 +1616,7 @@ class IVMVisualizer:
     def create_html_visualizations(self):
         """Create interactive HTML visualizations"""
         print("Creating HTML visualizations...")
+        self._ensure_output_dirs()
 
         # Create main HTML index
         self._create_html_index()
@@ -2282,6 +2316,7 @@ class IVMVisualizer:
     def create_comprehensive_output_package(self):
         """Create a complete output package with all visualizations"""
         print("Creating comprehensive output package...")
+        self._ensure_output_dirs()
 
         # 1. All polyhedron visualizations
         self.create_all_polyhedron_visualizations()

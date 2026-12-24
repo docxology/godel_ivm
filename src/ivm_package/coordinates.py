@@ -30,6 +30,7 @@ class IVMCoordinates:
             'truncated_tetrahedron': {},
             'tetrakaidecahedron': {}
         }
+        self._orientations: Dict[Tuple[str, int, str], PolyhedronData] = {}
 
         self.constants = {
             'golden_ratio': (1.0 + 5.0 ** 0.5) / 2.0,
@@ -132,7 +133,20 @@ class IVMCoordinates:
             orientation='first'
         )
 
+        # Preserve the Section B records before Section C replaces the defaults.
+        for freq, data in self.polyhedrons['tetrahedron'].items():
+            self._orientations[('tetrahedron', freq, 'first')] = data
+
         # Section C: Correct Orientation - All frequencies use correct orientation
+        # Frequency 0
+        self.polyhedrons['tetrahedron'][0] = PolyhedronData(
+            frequency=0,
+            sphere_count=1,
+            coordinates=[(0, 0, 0)],
+            polyhedron_type='tetrahedron',
+            orientation='correct'
+        )
+
         # Frequency 1
         self.polyhedrons['tetrahedron'][1] = PolyhedronData(
             frequency=1,
@@ -304,15 +318,30 @@ class IVMCoordinates:
             orientation='correct'
         )
 
+        # Index the default (correct) records alongside the preserved Section B set.
+        for poly_type, frequencies in self.polyhedrons.items():
+            for freq, data in frequencies.items():
+                self._orientations[(poly_type, freq, data.orientation)] = data
+
     def get_polyhedron(self, polyhedron_type: str, frequency: int, orientation: str = 'correct') -> PolyhedronData:
-        """Get coordinate data for a specific polyhedron"""
+        """Get coordinate data for a specific polyhedron, frequency and orientation"""
         if polyhedron_type not in self.polyhedrons:
             raise ValueError(f"Unknown polyhedron type: {polyhedron_type}")
 
-        if frequency not in self.polyhedrons[polyhedron_type]:
-            raise ValueError(f"Unknown frequency {frequency} for {polyhedron_type}")
+        data = self._orientations.get((polyhedron_type, frequency, orientation))
+        if data is not None:
+            return data
 
-        return self.polyhedrons[polyhedron_type][frequency]
+        available = sorted(
+            candidate for (poly, freq, candidate) in self._orientations
+            if poly == polyhedron_type and freq == frequency
+        )
+        if available:
+            raise ValueError(
+                f"Unknown orientation {orientation!r} for {polyhedron_type} "
+                f"frequency {frequency}. Available: {', '.join(available)}"
+            )
+        raise ValueError(f"Unknown frequency {frequency} for {polyhedron_type}")
 
     def list_polyhedrons(self) -> List[str]:
         """List all available polyhedron types"""

@@ -79,32 +79,32 @@ class PolyhedronData:
 
 ### Tetrahedron
 - **Frequencies**: 0, 1, 2, 3, 4
-- **Orientations**: 'first' (Section B), 'correct' (Section C)
+- **Orientations**: 'first' (Section B) and 'correct' (Section C), for every frequency
 - **Sphere Counts**: 1, 4, 10, 20, 35
 
 ### Octahedron
 - **Frequencies**: 1
-- **Orientations**: 'first'
+- **Orientations**: 'correct'
 - **Sphere Counts**: 6
 
 ### Cube
 - **Frequencies**: 1
-- **Orientations**: 'first'
+- **Orientations**: 'correct'
 - **Sphere Counts**: 14
 
 ### Cuboctahedron (Vector Equilibrium)
 - **Frequencies**: 1
-- **Orientations**: 'first'
+- **Orientations**: 'correct'
 - **Sphere Counts**: 13
 
 ### Truncated Tetrahedron
 - **Frequencies**: 1
-- **Orientations**: 'first'
+- **Orientations**: 'correct'
 - **Sphere Counts**: 12
 
 ### Tetrakaidecahedron
 - **Frequencies**: 1
-- **Orientations**: 'first'
+- **Orientations**: 'correct'
 - **Sphere Counts**: 38
 
 ## Coordinate Systems
