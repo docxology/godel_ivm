@@ -16,12 +16,12 @@ from ivm_package import IVMVisualizer, IVMCoordinates, get_config
 class IVMSystem:
     """Main system interface for IVM visualization"""
 
-    def __init__(self):
+    def __init__(self, config=None):
         self.coordinates = IVMCoordinates()
-        self.visualizer = IVMVisualizer()
-        self.visualizer.load_coordinates()
+        self.config = config if config is not None else get_config()
+        self.visualizer = IVMVisualizer(config=self.config)
         self.visualizer.coordinates = self.coordinates  # Make coordinates accessible to visualizer
-        self.config = get_config()
+        self.visualizer.load_coordinates()
 
     def plot_polyhedron(self, polyhedron_type: str, frequency: str,
                        show_vectors: bool = False, save_path: Optional[str] = None):

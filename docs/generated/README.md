@@ -32,7 +32,7 @@ The IVM Polyhedron Visualization System provides a complete implementation of R.
 |------------|-------------|---------------|--------------|
 | Tetrahedron | 0, 1, 2, 3, 4 | 1, 4, 10, 20, 35 | First, Correct |
 | Octahedron | 1 | 6 | Correct |
-| Cube | 1, 2 | 14, 63 | Correct |
+| Cube | 1 | 14 | Correct |
 | Cuboctahedron | 1 | 13 | Correct |
 | Truncated Tetrahedron | 1 | 12 | Correct |
 | Tetrakaidecahedron | 1 | 38 | Correct |

@@ -11,6 +11,8 @@ import json
 import subprocess
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 from PIL import Image
 
@@ -103,6 +105,49 @@ assert ivm_package.IVMVisualizer is implementation
         self.assertIn(1, tetra_freqs)
         self.assertIn(2, tetra_freqs)
 
+    def test_first_orientation_is_preserved(self):
+        """Section B and Section C tetrahedron datasets remain distinct."""
+        first = self.ivm_coords.get_polyhedron('tetrahedron', 1, 'first')
+        correct = self.ivm_coords.get_polyhedron('tetrahedron', 1, 'correct')
+
+        self.assertEqual(first.orientation, 'first')
+        self.assertEqual(correct.orientation, 'correct')
+        self.assertIn((0.5, 0, 0.35355339), first.coordinates)
+        self.assertIn((0.353553, 0.353553, 0.353553), correct.coordinates)
+        self.assertNotEqual(first.coordinates, correct.coordinates)
+
+    def test_unknown_orientation_raises(self):
+        with self.assertRaises(ValueError):
+            self.ivm_coords.get_polyhedron('tetrahedron', 1, 'sideways')
+
+    def test_catalog_coordinates_match_sphere_counts(self):
+        for poly_type in self.ivm_coords.list_polyhedrons():
+            for freq in self.ivm_coords.list_frequencies(poly_type):
+                data = self.ivm_coords.get_polyhedron(poly_type, freq)
+                self.assertEqual(len(data.coordinates), data.sphere_count, (poly_type, freq))
+
+    def test_import_writes_nothing_to_cwd(self):
+        source = Path(__file__).resolve().parents[1] / 'src'
+        with tempfile.TemporaryDirectory() as directory:
+            probe = [
+                sys.executable, '-c',
+                'import ivm_package; from ivm_package import IVMCoordinates; '
+                'IVMCoordinates().get_polyhedron("tetrahedron", 1, "first")',
+                str(source),
+            ]
+            result = subprocess.run(probe, cwd=directory,
+                                    env={**os.environ, 'PYTHONPATH': str(source)},
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(list(Path(directory).iterdir()), [])
+
+    def test_missing_catalog_raises_without_writing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            missing = Path(directory) / 'configs' / 'ivm_coordinates.json'
+            with self.assertRaises(FileNotFoundError):
+                ivm_config.IVMConfig(config_file=str(missing))
+            self.assertFalse(missing.exists())
+
     def test_json_export(self):
         """Test JSON export functionality"""
         with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
@@ -160,6 +205,40 @@ class TestIVMVisualizer(unittest.TestCase):
             with Image.open(output) as plot:
                 self.assertEqual(plot.format, 'PNG')
                 plot.verify()
+
+    def test_invalid_requests_raise(self):
+        with self.assertRaises(ValueError):
+            self.visualizer.plot_polyhedron('not_a_polyhedron', 1)
+        with self.assertRaises(ValueError):
+            self.visualizer.plot_polyhedron('tetrahedron', 999)
+        with self.assertRaises(ValueError):
+            self.visualizer.animate_sphere_to_vector('tetrahedron', 999)
+        with self.assertRaises(ValueError):
+            self.visualizer.compare_polyhedrons([])
+
+    def test_invalid_comparison_creates_no_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'comparison.png'
+            with self.assertRaises(ValueError):
+                self.visualizer.compare_polyhedrons(
+                    [('tetrahedron', 1), ('not_a_polyhedron', 1)],
+                    save_path=str(output),
+                )
+            self.assertFalse(output.exists())
+
+    def test_batch_failure_raises(self):
+        self.visualizer.coordinates = SimpleNamespace(
+            list_polyhedrons=lambda: ['not_a_polyhedron'],
+            list_frequencies=lambda _: [1],
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            previous = os.getcwd()
+            os.chdir(directory)
+            try:
+                with self.assertRaises(RuntimeError):
+                    self.visualizer.create_all_polyhedron_visualizations()
+            finally:
+                os.chdir(previous)
 
     def test_animation_frame_creation(self):
         """Test animation frame creation"""
@@ -280,6 +359,64 @@ class TestIVMIntegration(unittest.TestCase):
                         self.assertEqual((default / page).read_bytes(), (custom / page).read_bytes())
                     self.assertEqual(retained.read_bytes(), b'Existing HTML index')
                     self.assertEqual(reference.read_bytes(), b'Existing reference page')
+
+    def test_cli_invalid_inputs_exit_nonzero(self):
+        root = Path(__file__).resolve().parents[1]
+        settings = dict(cwd=root, env={**os.environ, 'MPLBACKEND': 'Agg'},
+                        capture_output=True, text=True)
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'out.png'
+            invalid = subprocess.run(
+                [sys.executable, 'run.py', 'plot', 'not_a_polyhedron', '1',
+                 '--output', str(output)], **settings)
+            self.assertNotEqual(invalid.returncode, 0)
+            self.assertFalse(output.exists())
+
+            invalid_freq = subprocess.run(
+                [sys.executable, 'run.py', 'plot', 'tetrahedron', '999'],
+                **settings)
+            self.assertNotEqual(invalid_freq.returncode, 0)
+
+            invalid_compare = subprocess.run(
+                [sys.executable, 'run.py', 'compare', '--comparisons',
+                 'tetrahedron', '1', 'not_a_polyhedron', '1',
+                 '--output', str(output)], **settings)
+            self.assertNotEqual(invalid_compare.returncode, 0)
+            self.assertFalse(output.exists())
+
+    def test_system_and_visualizer_share_config(self):
+        from ivm_system import IVMSystem
+
+        system = IVMSystem()
+        self.assertIs(system.visualizer.config, system.config)
+
+    def test_configured_plot_directory_is_used(self):
+        from ivm_system import IVMSystem
+
+        config = ivm_config.IVMConfig()
+        with tempfile.TemporaryDirectory() as directory:
+            config.output_paths.plots_dir = directory
+            system = IVMSystem(config)
+            system.plot_polyhedron('tetrahedron', '1')
+            expected = Path(directory) / 'tetrahedron_f1.png'
+            self.assertTrue(expected.exists())
+
+    def test_environment_variables_configure_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            catalog = Path(directory) / 'catalog.json'
+            catalog.write_bytes((Path(__file__).resolve().parents[1]
+                                 / 'configs/ivm_coordinates.json').read_bytes())
+            env = {
+                'IVM_CONFIG_FILE': str(catalog),
+                'IVM_OUTPUT_DIR': str(Path(directory) / 'out'),
+                'IVM_DEBUG': '1',
+            }
+            with mock.patch.dict(os.environ, env):
+                config = ivm_config.IVMConfig()
+            self.assertEqual(config.config_file, str(catalog))
+            self.assertTrue(config.debug)
+            self.assertEqual(config.output_paths.plots_dir,
+                             os.path.join(str(Path(directory) / 'out'), 'plots'))
 
     def test_coordinate_visualizer_integration(self):
         """Test that coordinates and visualizer work together"""

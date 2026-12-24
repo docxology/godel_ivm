@@ -5,7 +5,7 @@ Complete installation and setup guide for the IVM Polyhedron Visualization Syste
 ## Prerequisites
 
 ### Required Software
-- **Python 3.7+** (Python 3.8+ recommended)
+- **Python 3.11+**
 - **pip** package manager
 - **Git** (for cloning repository)
 
@@ -64,7 +64,7 @@ python src/ivm_system.py list
 # Should display available polyhedrons
 # Tetrahedron: frequencies 0, 1, 2, 3, 4
 # Octahedron: frequency 1
-# Cube: frequencies 1, 2
+# Cube: frequency 1
 # etc.
 ```
 
@@ -111,7 +111,7 @@ config.output_paths.plots_dir = "my_plots"
 
 # Use with system
 from ivm_system import IVMSystem
-ivm = IVMSystem()  # Will use custom config
+ivm = IVMSystem(config)  # Uses the provided configuration
 ```
 
 ## First Run
@@ -206,13 +206,13 @@ python src/ivm_system.py comprehensive
 ## System Requirements
 
 ### Minimum Requirements
-- **Python**: 3.7+
+- **Python**: 3.11+
 - **RAM**: 2GB
 - **Storage**: 500MB free space
 - **OS**: Linux, macOS, Windows
 
 ### Recommended Requirements
-- **Python**: 3.8+
+- **Python**: 3.11+
 - **RAM**: 4GB
 - **Storage**: 1GB free space
 - **OS**: Linux or macOS (best matplotlib support)
@@ -277,19 +277,22 @@ python src/ivm_system.py test
 ### Optional Configuration
 
 ```bash
-# Custom output directory
+# Base directory for generated outputs (plots/, animations/, docs/, temp/)
 export IVM_OUTPUT_DIR="/custom/path"
 
-# Custom config file
+# Alternate coordinate catalog (takes precedence over the repository default)
 export IVM_CONFIG_FILE="my_config.json"
 
-# Debug mode
+# Enable debug mode
 export IVM_DEBUG=1
 ```
 
+An explicit `IVMConfig(config_file=...)` argument takes precedence over
+`IVM_CONFIG_FILE`. Output directories are created only when files are written.
+
 ## Verification Checklist
 
-- [ ] Python 3.7+ installed
+- [ ] Python 3.11+ installed
 - [ ] numpy and matplotlib installed
 - [ ] Repository cloned/downloaded
 - [ ] Can run `python src/ivm_system.py list`
