@@ -148,10 +148,10 @@ This script provides unified access to all IVM system functionality:
             print("=" * 60)
             print("✅ Complete package generated!")
             print("\n📁 Output locations:")
-            print("  • Plots: outputs/plots/")
-            print("  • Animations: outputs/animations/")
-            print("  • Documentation: outputs/docs/")
-            print("  • Interactive interface: outputs/docs/index.html")
+            print("  • Plots: " + system.config.output_paths.plots_dir + "/")
+            print("  • Animations: " + system.config.output_paths.animations_dir + "/")
+            print("  • Documentation: " + system.config.output_paths.docs_dir + "/")
+            print("  • Interactive interface: " + system.config.output_paths.docs_dir + "/index.html")
 
         elif args.command == 'html':
             system.create_html_visualizations()

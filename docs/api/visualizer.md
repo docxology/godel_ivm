@@ -14,9 +14,12 @@ IVMVisualizer()
 
 Call `load_coordinates()` to populate the catalog before plotting. Importing `IVMVisualizer` loads Matplotlib. [API index](README.md)
 
-### `load_coordinates(filename: str = 'configs/ivm_coordinates.json')`
+### `load_coordinates(filename: Optional[str] = None)`
 
-Load the JSON coordinate catalog. Run from the checkout root for the default path. A missing file triggers the built-in frequency-one tetrahedron fallback.
+Load the JSON coordinate catalog. The default resolves to the packaged
+catalog when installed, and to `configs/ivm_coordinates.json` from a source
+checkout. An attached `IVMConfig` supplies the catalog path. A missing file
+raises `FileNotFoundError`; there is no built-in fallback record.
 
 ## Plotting Methods
 
@@ -199,7 +202,9 @@ viz.plot_polyhedron('tetrahedron', '1')
 
 ## Error Handling
 
-The plot and animation methods print a message and return when a requested shape or frequency is unavailable. Use the loaded coordinate catalog to check selections. Create the parent directory for an explicit output path before saving.
+The plot, animation and comparison methods raise `ValueError` when a requested
+shape or frequency is unavailable, and a failed batch raises `RuntimeError`.
+Create the parent directory for an explicit output path before saving.
 
 ## Output Management
 

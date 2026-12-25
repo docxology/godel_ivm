@@ -10,8 +10,11 @@ Complete installation and setup guide for the IVM Polyhedron Visualization Syste
 - **Git** (for cloning repository)
 
 ### Required Python Packages
+The package metadata in `pyproject.toml` declares the runtime dependencies
+(`numpy>=2.0`, `matplotlib>=3.8`, `Pillow>=10`) and the supported interpreter
+range (Python 3.11+). Install them with the package:
 ```bash
-pip install numpy matplotlib
+python -m pip install .
 ```
 
 ## Installation Methods
@@ -23,8 +26,8 @@ pip install numpy matplotlib
 git clone https://github.com/docxology/godel_ivm.git
 cd godel_ivm
 
-# Install dependencies
-pip install numpy matplotlib
+# Install the package and its declared dependencies
+python -m pip install .
 
 # Verify installation
 python src/ivm_system.py --help
@@ -35,7 +38,7 @@ python src/ivm_system.py --help
 1. Download the repository as ZIP
 2. Extract to desired location
 3. Navigate to the directory
-4. Install dependencies: `pip install numpy matplotlib`
+4. Install the package: `python -m pip install .`
 
 ## Directory Structure
 
@@ -73,10 +76,12 @@ python src/ivm_system.py list
 ```python
 import numpy as np
 import matplotlib.pyplot as plt
+from PIL import Image
 
 # Test basic functionality
 print("NumPy version:", np.__version__)
 print("Matplotlib version:", plt.matplotlib.__version__)
+print("Pillow version:", Image.__version__)
 
 # Test our modules
 import sys
@@ -246,11 +251,11 @@ python src/ivm_system.py comprehensive
 git clone https://github.com/docxology/godel_ivm.git
 cd godel_ivm
 
-# No packaging metadata is committed; run from the repo root
-# (or add src/ to PYTHONPATH) instead of pip install -e .
+# Install the package in editable mode with its declared dependencies
+python -m pip install -e .
 
-# Run tests
-python -m pytest tests/
+# Run tests with the same command as CI
+python -m unittest discover -s tests -v
 
 # Or use the built-in test runner
 python src/ivm_system.py test
@@ -262,14 +267,14 @@ python src/ivm_system.py test
 ```json
 {
     "python.defaultInterpreterPath": "python3",
-    "python.testing.pytestEnabled": true,
-    "python.testing.pytestArgs": ["tests"]
+    "python.testing.unittestEnabled": true,
+    "python.testing.unittestArgs": ["-v", "-s", "./tests", "-p", "test_*.py"]
 }
 ```
 
 #### PyCharm
 - Set Python interpreter to use `src/` directory
-- Enable pytest for test discovery
+- Enable unittest for test discovery
 - Configure matplotlib backend if needed
 
 ## Environment Variables
@@ -293,7 +298,7 @@ An explicit `IVMConfig(config_file=...)` argument takes precedence over
 ## Verification Checklist
 
 - [ ] Python 3.11+ installed
-- [ ] numpy and matplotlib installed
+- [ ] numpy, matplotlib and Pillow installed (or `python -m pip install .`)
 - [ ] Repository cloned/downloaded
 - [ ] Can run `python src/ivm_system.py list`
 - [ ] Output directories created automatically

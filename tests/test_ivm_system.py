@@ -148,6 +148,39 @@ assert ivm_package.IVMVisualizer is implementation
                 ivm_config.IVMConfig(config_file=str(missing))
             self.assertFalse(missing.exists())
 
+    def test_shipped_catalogs_match_sphere_counts(self):
+        root = Path(__file__).resolve().parents[1]
+        for name in ('ivm_coordinates.json', 'ivm_coordinates_organized.json'):
+            data = json.loads((root / 'configs' / name).read_text())
+            for poly_type, frequencies in data.items():
+                for freq, record in frequencies.items():
+                    with self.subTest(catalog=name, polyhedron=poly_type, frequency=freq):
+                        self.assertEqual(len(record['coordinates']), record['sphere_count'])
+
+    def test_default_catalog_resolves_from_package(self):
+        packaged = Path(ivm_config.default_config_path())
+        package_dir = Path(ivm_config.__file__).resolve().parent
+        self.assertEqual(packaged, package_dir / 'data' / 'ivm_coordinates.json')
+        self.assertTrue(packaged.is_file())
+        repo_catalog = Path(__file__).resolve().parents[1] / 'configs' / 'ivm_coordinates.json'
+        self.assertEqual(packaged.read_bytes(), repo_catalog.read_bytes())
+
+    def test_default_catalog_loads_from_other_directory(self):
+        source = Path(__file__).resolve().parents[1] / 'src'
+        with tempfile.TemporaryDirectory() as directory:
+            probe = (
+                'from ivm_package.config import IVMConfig; '
+                'config = IVMConfig(); '
+                'assert config.get_sphere_count("tetrahedron", "1") == 4'
+            )
+            result = subprocess.run(
+                [sys.executable, '-c', probe], cwd=directory,
+                env={**os.environ, 'PYTHONPATH': str(source)},
+                capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(list(Path(directory).iterdir()), [])
+
     def test_json_export(self):
         """Test JSON export functionality"""
         with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
@@ -389,6 +422,22 @@ class TestIVMIntegration(unittest.TestCase):
 
         system = IVMSystem()
         self.assertIs(system.visualizer.config, system.config)
+
+    def test_comprehensive_output_respects_configured_root(self):
+        root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as directory:
+            workspace = Path(directory) / 'work'
+            workspace.mkdir()
+            output_root = Path(directory) / 'custom'
+            env = {**os.environ, 'MPLBACKEND': 'Agg', 'IVM_OUTPUT_DIR': str(output_root)}
+            result = subprocess.run(
+                [sys.executable, str(root / 'run.py'), 'html'],
+                cwd=workspace, env=env, capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(list(workspace.iterdir()), [])
+            docs_dir = output_root / 'docs'
+            self.assertIn('index.html', {path.name for path in docs_dir.iterdir()})
 
     def test_configured_plot_directory_is_used(self):
         from ivm_system import IVMSystem

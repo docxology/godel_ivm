@@ -26,3 +26,6 @@ py-modules = ["ivm_system"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"ivm_package" = ["data/*.json"]

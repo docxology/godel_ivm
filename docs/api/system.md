@@ -329,7 +329,7 @@ ivm.plot_polyhedron(model.polyhedron_type, str(model.frequency))
 ```
 
 ### Configuration Fallbacks
-The default checkout catalog is loaded from `configs/ivm_coordinates.json`. A missing file prompts the visualizer to load its built-in frequency-one tetrahedron. [Visualizer catalog loading](visualizer.md)
+The default catalog resolves from the packaged data (`ivm_package/data/ivm_coordinates.json`) and falls back to `configs/ivm_coordinates.json` in a source checkout. A missing catalog raises `FileNotFoundError`; there is no built-in fallback record. [Visualizer catalog loading](visualizer.md)
 
 ## Educational Value
 

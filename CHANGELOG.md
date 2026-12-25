@@ -1,0 +1,24 @@
+# Changelog
+
+## Unreleased
+
+- Marked backlog items IVM-001 through IVM-007 as completed; they were fixed by
+  PR #30 (`c3a92da238848658ac4c130e114539f4b7f83c23`):
+  - IVM-001: initialized animation figure state and added a GIF regression.
+  - IVM-002: preserved the distinct Section B (`first`) and Section C
+    (`correct`) tetrahedron orientations.
+  - IVM-003: documented the loaded coordinate coverage without advertising
+    unavailable datasets.
+  - IVM-004: corrected the golden-ratio constant.
+  - IVM-005: validated comparison CLI pairs consistently.
+  - IVM-006: replaced silent fallbacks with explicit `FileNotFoundError` /
+    `ValueError` failures and propagated batch failures.
+  - IVM-007: removed import-time writes and implemented the configuration
+    environment variables.
+- Packaged the default coordinate catalog as `ivm_package/data/ivm_coordinates.json`
+  and resolved it with `importlib.resources`.
+- Routed comprehensive visualization, animation, HTML and documentation output
+  through the configured output paths.
+- Repaired the organized catalog's tetrakaidecahedron record (38 coordinates).
+- Updated the installation, development, configuration and visualizer guides
+  to match the packaged layout and current error contract.

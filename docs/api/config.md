@@ -8,18 +8,24 @@
 IVMConfig(config_file: Optional[str] = None)
 ```
 
-`config_file` defaults to `configs/ivm_coordinates.json`. Relative catalog
-and output paths resolve from the current working directory. Construction first
-creates the four default output directories, then reads the catalog. For a
-missing catalog it attempts to write a fallback containing only tetrahedron
-frequency `'1'`, with orientation `correct`. Prefer a path with an explicit
-parent directory when creating a catalog. The save method calls
+`config_file` defaults to the packaged catalog
+`ivm_package/data/ivm_coordinates.json`, resolved with `importlib.resources`
+so an installed wheel works from any working directory; the checkout copy
+`configs/ivm_coordinates.json` is used only when the packaged resource is
+unavailable. An explicitly supplied relative catalog path resolves from the
+current working directory, and output paths resolve from the current working
+directory.
+
+Construction reads the catalog and raises `FileNotFoundError` when the file is
+missing; it does not write a fallback record or file. Output directories are
+created lazily by `ensure_output_dirs()`, which the visualizer calls before
+writing artifacts. The save method calls
 `os.makedirs(os.path.dirname(config_file))` before opening the file.
 
-The `ivm_package.config` module constructs `default_config` during import, with
-the same filesystem behavior. The separate package-level `get_config()` helper
-lazily creates and reuses its own `IVMConfig` instance. Calling
-`ivm_package.config.reset_config()` clears the lazy instance.
+The `ivm_package.config` module does not construct a config during import. The
+package-level `get_config()` helper lazily creates and reuses its own
+`IVMConfig` instance. Calling `ivm_package.config.reset_config()` clears the
+lazy instance.
 
 ## Configuration Access
 
@@ -39,8 +45,8 @@ the [default catalog](../../configs/ivm_coordinates.json) and the
 `frequency` (integer), `sphere_count` (integer), `coordinates` (lists of
 three numbers), `polyhedron_type` (string) and `orientation` (string) fields.
 The loader keeps the JSON values as read. Use `len(record['coordinates'])`
-to count coordinate triples. The organized tetrakaidecahedron record at
-frequency `'1'` declares 38 spheres and contains 24 triples.
+to count coordinate triples. Every record in both shipped catalogs has
+`len(record['coordinates']) == record['sphere_count']`.
 
 ### `constants` (Dict)
 
@@ -53,7 +59,7 @@ Mathematical constants used in calculations.
 | `list_polyhedron_types() -> list[str]` | Lists the keys in the loaded catalog. |
 | `list_frequencies(polyhedron_type: str) -> list[str]` | Lists string frequency keys for the selected polyhedron. |
 | `get_polyhedron_data(polyhedron_type: str, frequency: str) -> dict` | Returns the stored record, including its metadata, by reference. |
-| `get_coordinates(polyhedron_type: str, frequency: str)` | Returns the stored coordinate sequence. JSON triples are lists and the newly created in-memory fallback uses tuples. |
+| `get_coordinates(polyhedron_type: str, frequency: str)` | Returns the stored coordinate sequence. JSON triples are lists. |
 | `get_sphere_count(polyhedron_type: str, frequency: str) -> int` | Returns the record's declared sphere count. |
 | `get_orientation(polyhedron_type: str, frequency: str) -> str` | Returns the record's orientation value. |
 | `add_polyhedron_data(polyhedron_type: str, frequency: str, data: dict) -> None` | Inserts or replaces the entry in memory, then calls `save_coordinates()` to write the whole catalog. |
@@ -235,7 +241,8 @@ with TemporaryDirectory() as directory:
 ```python
 config = IVMConfig()
 
-# The constructor creates the default output directories.
+# Create configured output directories ahead of a write.
+config.ensure_output_dirs()
 config.cleanup_temp_files(older_than_hours=24)
 ```
 
@@ -244,10 +251,9 @@ config.cleanup_temp_files(older_than_hours=24)
 ### With IVMCoordinates
 
 `IVMCoordinates` uses integer frequencies and returns a `PolyhedronData`
-object from its separate built-in catalog. For frequency one, the loaded
-built-in tetrahedron and the default JSON record both use the `correct`
-orientation. The later `correct` assignment in the built-in loader replaces
-the initial `first` record for this frequency.
+object from its separate built-in catalog. Both the Section B (`first`) and
+Section C (`correct`) tetrahedron records are preserved; select one with the
+`orientation` argument of `get_polyhedron()`.
 
 ```python
 from ivm_package.config import IVMConfig
@@ -257,18 +263,17 @@ config = IVMConfig()
 coords = IVMCoordinates()
 
 json_record = config.get_polyhedron_data('tetrahedron', '1')
-built_in_record = coords.get_polyhedron('tetrahedron', 1)
+first_record = coords.get_polyhedron('tetrahedron', 1, orientation='first')
+correct_record = coords.get_polyhedron('tetrahedron', 1, orientation='correct')
 ```
 
 ### With IVMVisualizer
 
-Attach the config for default plot filenames and load the catalog explicitly
-to select the data being plotted. If a path is missing when
-`IVMVisualizer.load_coordinates()` runs, the visualizer uses its own
-in-memory tetrahedron fallback. Constructing `IVMConfig` first can already
-have written its fallback JSON at that path. The system wrapper owns a
-separate built-in `IVMCoordinates` instance and loads the visualizer's
-catalog independently.
+Attach the config for default output filenames and load the catalog explicitly
+to select the data being plotted. If the file is missing,
+`IVMVisualizer.load_coordinates()` raises `FileNotFoundError`; there is no
+in-memory or on-disk fallback. The system wrapper owns a separate built-in
+`IVMCoordinates` instance and loads the visualizer's catalog independently.
 
 ```python
 from ivm_package.config import IVMConfig
@@ -287,8 +292,8 @@ viz.plot_polyhedron('tetrahedron', '1')
 
 - Catalog access raises `ValueError` for an unknown shape or frequency.
   Accessors can raise `KeyError` if a parsed record lacks a required field.
-- A malformed JSON file raises `json.JSONDecodeError`. The loader only
-  attempts fallback creation for a missing path.
+- A missing catalog raises `FileNotFoundError` and no file is created. A
+  malformed JSON file raises `json.JSONDecodeError`.
 - File and directory failures can raise `OSError`. A failed catalog write can
   leave changed in-memory entries or a partially written file. Cleanup ignores
   errors from removal, while modification-time lookup errors can propagate.

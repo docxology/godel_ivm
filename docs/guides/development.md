@@ -32,11 +32,11 @@ docs/
 
 ### Prerequisites
 ```bash
-# Python 3.11+ with development tools
-python3 -m pip install --upgrade pip setuptools wheel
+# Python 3.11+ with pip
+python3 -m pip install --upgrade pip
 
-# Development dependencies
-pip install numpy matplotlib pytest black flake8 mypy
+# Development dependencies (runtime deps plus the optional scipy extra)
+python3 -m pip install -e ".[dev]"
 ```
 
 ### Repository Setup
@@ -45,11 +45,11 @@ pip install numpy matplotlib pytest black flake8 mypy
 git clone https://github.com/docxology/godel_ivm.git
 cd godel_ivm
 
-# No packaging metadata is committed; run from the repo root
-# (or add src/ to PYTHONPATH) instead of pip install -e .
+# Install the package in editable mode
+python -m pip install -e .
 
-# Run tests
-python -m pytest tests/
+# Run tests with the same command as CI
+python -m unittest discover -s tests -v
 ```
 
 ### IDE Configuration
@@ -58,8 +58,8 @@ python -m pytest tests/
 ```json
 {
     "python.defaultInterpreterPath": "python3",
-    "python.testing.pytestEnabled": true,
-    "python.testing.pytestArgs": ["tests"],
+    "python.testing.unittestEnabled": true,
+    "python.testing.unittestArgs": ["-v", "-s", "./tests", "-p", "test_*.py"],
     "[python]": {
         "editor.defaultFormatter": "ms-python.black-formatter"
     }
@@ -68,7 +68,7 @@ python -m pytest tests/
 
 #### PyCharm
 - Set Python interpreter to use `src/` directory
-- Enable pytest for test discovery
+- Enable unittest for test discovery
 - Configure code style with black
 - Enable type checking with mypy
 
@@ -210,17 +210,14 @@ class TestNewFeature(unittest.TestCase):
 
 ### Running Tests
 ```bash
-# Run all tests
-python -m pytest tests/
+# Run all tests (same command as CI)
+python -m unittest discover -s tests -v
 
-# Run specific test class
-python -m pytest tests.test_ivm_system.TestNewFeature
+# Run a specific test class
+python -m unittest tests.test_ivm_system.TestNewFeature -v
 
-# Run with coverage
-python -m pytest --cov=src tests/
-
-# Run with verbose output
-python -m pytest -v tests/
+# Run a single test method
+python -m unittest tests.test_ivm_system.TestNewFeature.test_basic_functionality -v
 ```
 
 ## Documentation Guidelines
@@ -323,7 +320,7 @@ assert all(abs(mag - 1.0) < 1e-10 for mag in magnitudes)
 ## Code Review Guidelines
 
 ### Before Submitting Changes
-1. **Run tests**: `python -m pytest tests/`
+1. **Run tests**: `python -m unittest discover -s tests -v`
 2. **Check formatting**: `black --check src/ tests/`
 3. **Linting**: `flake8 src/ tests/`
 4. **Type checking**: `mypy src/ tests/`
@@ -441,7 +438,7 @@ FROM python:3.13-slim
 WORKDIR /app
 COPY . .
 
-RUN pip install numpy matplotlib
+RUN python -m pip install .
 
 CMD ["python", "src/ivm_system.py", "comprehensive"]
 ```

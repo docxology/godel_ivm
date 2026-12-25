@@ -13,7 +13,15 @@ from typing import List, Tuple, Optional, Dict
 import json
 import os
 
-_DEFAULT_CATALOG = Path(__file__).resolve().parents[2] / 'configs' / 'ivm_coordinates.json'
+from .config import default_config_path
+
+_DEFAULT_CATALOG = Path(default_config_path())
+_DEFAULT_OUTPUT_DIRS = {
+    'plots': 'outputs/plots',
+    'animations': 'outputs/animations',
+    'docs': 'outputs/docs',
+    'temp': 'outputs/temp',
+}
 
 class IVMVisualizer:
     """3D visualization engine for IVM polyhedrons"""
@@ -31,9 +39,37 @@ class IVMVisualizer:
         if parent:
             os.makedirs(parent, exist_ok=True)
 
+    def _output_dir(self, kind: str) -> str:
+        """Return the configured output directory for an artifact kind."""
+        if self.config is not None:
+            paths = self.config.output_paths
+            configured = {
+                'plots': paths.plots_dir,
+                'animations': paths.animations_dir,
+                'docs': paths.docs_dir,
+                'temp': paths.temp_dir,
+            }
+            return configured[kind]
+        return _DEFAULT_OUTPUT_DIRS[kind]
+
+    def _output_path(self, kind: str, filename: str) -> str:
+        """Build a path under the configured output directory, creating its parent."""
+        path = os.path.join(self._output_dir(kind), filename)
+        self._ensure_parent_dir(path)
+        return path
+
+    def _plot_path(self, filename: str) -> str:
+        return self._output_path('plots', filename)
+
+    def _animation_path(self, filename: str) -> str:
+        return self._output_path('animations', filename)
+
+    def _docs_path(self, filename: str) -> str:
+        return self._output_path('docs', filename)
+
     def _ensure_output_dirs(self):
-        for path in ('outputs/plots', 'outputs/animations', 'outputs/docs', 'outputs/temp'):
-            os.makedirs(path, exist_ok=True)
+        for kind in _DEFAULT_OUTPUT_DIRS:
+            os.makedirs(self._output_dir(kind), exist_ok=True)
         if self.config is not None:
             self.config.ensure_output_dirs()
 
@@ -130,7 +166,7 @@ class IVMVisualizer:
             print(f"Plot saved to: {save_path}")
         else:
             # Save to default location if no path provided
-            default_path = self.config.generate_plot_path(polyhedron_type, frequency, show_vectors) if self.config else f"outputs/plots/{polyhedron_type}_f{frequency}{'_vectors' if show_vectors else ''}.png"
+            default_path = self.config.generate_plot_path(polyhedron_type, frequency, show_vectors) if self.config else self._plot_path(f"{polyhedron_type}_f{frequency}{'_vectors' if show_vectors else ''}.png")
             self._ensure_parent_dir(default_path)
             plt.savefig(default_path, dpi=dpi, bbox_inches='tight')
             print(f"Plot saved to: {default_path}")
@@ -171,7 +207,7 @@ class IVMVisualizer:
             if self.config:
                 save_path = self.config.generate_animation_path(polyhedron_type, frequency)
             else:
-                save_path = f"outputs/animations/{polyhedron_type}_f{frequency}_animation.gif"
+                save_path = self._animation_path(f"{polyhedron_type}_f{frequency}_animation.gif")
         self._ensure_parent_dir(save_path)
 
         try:
@@ -286,16 +322,19 @@ class IVMVisualizer:
             print(f"Comparison plot saved to: {save_path}")
         else:
             # Save to default location if no path provided
-            default_path = self.config.generate_comparison_path(polyhedrons) if self.config else f"outputs/plots/comparison_{'_'.join([f'{p}_f{f}' for p, f in polyhedrons])}.png"
+            default_path = self.config.generate_comparison_path(polyhedrons) if self.config else self._plot_path(f"comparison_{'_'.join([f'{p}_f{f}' for p, f in polyhedrons])}.png")
             self._ensure_parent_dir(default_path)
             plt.savefig(default_path, dpi=dpi, bbox_inches='tight')
             print(f"Comparison plot saved to: {default_path}")
 
         plt.close(fig)  # Close to prevent popup
 
-    def create_coordinate_documentation(self, output_dir: str = 'docs'):
+    def create_coordinate_documentation(self, output_dir: Optional[str] = None):
         """Create markdown documentation for all coordinates"""
         import os
+
+        if output_dir is None:
+            output_dir = self._output_dir('docs')
 
         if not os.path.exists(output_dir):
             os.makedirs(output_dir)
@@ -359,7 +398,7 @@ class IVMVisualizer:
         tetra_comparisons = [('tetrahedron', '1'), ('tetrahedron', '2'), ('tetrahedron', '3')]
         try:
             self.compare_polyhedrons(tetra_comparisons,
-                                   save_path="outputs/plots/tetrahedron_comparison.png")
+                                   save_path=self._plot_path("tetrahedron_comparison.png"))
         except Exception as e:
             message = f"Could not create tetrahedron comparison: {e}"
             print(f"Warning: {message}")
@@ -369,7 +408,7 @@ class IVMVisualizer:
         type_comparisons = [('tetrahedron', '1'), ('octahedron', '1'), ('cube', '1')]
         try:
             self.compare_polyhedrons(type_comparisons,
-                                   save_path="outputs/plots/polyhedron_types_comparison.png")
+                                   save_path=self._plot_path("polyhedron_types_comparison.png"))
         except Exception as e:
             message = f"Could not create polyhedron types comparison: {e}"
             print(f"Warning: {message}")
@@ -440,7 +479,7 @@ class IVMVisualizer:
             ax2.set_xlabel('X'), ax2.set_ylabel('Y'), ax2.set_zlabel('Z')
 
         plt.tight_layout()
-        plt.savefig('outputs/plots/godel_synergetics_comparison.png', dpi=300, bbox_inches='tight')
+        plt.savefig(self._plot_path('godel_synergetics_comparison.png'), dpi=300, bbox_inches='tight')
         plt.close()
 
     def _create_sphere_vector_transformation(self):
@@ -481,7 +520,7 @@ class IVMVisualizer:
                 ax.set_xlabel('X'), ax.set_ylabel('Y'), ax.set_zlabel('Z')
 
         plt.tight_layout()
-        plt.savefig('outputs/plots/sphere_vector_transformation.png', dpi=300, bbox_inches='tight')
+        plt.savefig(self._plot_path('sphere_vector_transformation.png'), dpi=300, bbox_inches='tight')
         plt.close()
 
     def _create_omni_concentric_hierarchy(self):
@@ -506,7 +545,7 @@ class IVMVisualizer:
         ax.legend()
         ax.set_box_aspect([1,1,1])
 
-        plt.savefig('outputs/plots/omni_concentric_hierarchy.png', dpi=300, bbox_inches='tight')
+        plt.savefig(self._plot_path('omni_concentric_hierarchy.png'), dpi=300, bbox_inches='tight')
         plt.close()
 
     def _create_phase_space_diagrams(self):
@@ -554,7 +593,7 @@ class IVMVisualizer:
         ax4.grid(True, alpha=0.3)
 
         plt.tight_layout()
-        plt.savefig('outputs/plots/phase_space_diagrams.png', dpi=300, bbox_inches='tight')
+        plt.savefig(self._plot_path('phase_space_diagrams.png'), dpi=300, bbox_inches='tight')
         plt.close()
 
     def _create_mathematical_relationships(self):
@@ -602,7 +641,7 @@ class IVMVisualizer:
         ax4.grid(True, alpha=0.3)
 
         plt.tight_layout()
-        plt.savefig('outputs/plots/mathematical_relationships.png', dpi=300, bbox_inches='tight')
+        plt.savefig(self._plot_path('mathematical_relationships.png'), dpi=300, bbox_inches='tight')
         plt.close()
 
     def _create_vector_tensor_volume_diagrams(self):
@@ -638,7 +677,7 @@ class IVMVisualizer:
         ax3.set_xlim([-1.5, 1.5]), ax3.set_ylim([-1.5, 1.5])
 
         plt.tight_layout()
-        plt.savefig('outputs/plots/vector_tensor_volume.png', dpi=300, bbox_inches='tight')
+        plt.savefig(self._plot_path('vector_tensor_volume.png'), dpi=300, bbox_inches='tight')
         plt.close()
 
     def _create_frequency_relationships(self):
@@ -683,7 +722,7 @@ class IVMVisualizer:
         ax4.grid(True, alpha=0.3)
 
         plt.tight_layout()
-        plt.savefig('outputs/plots/frequency_relationships.png', dpi=300, bbox_inches='tight')
+        plt.savefig(self._plot_path('frequency_relationships.png'), dpi=300, bbox_inches='tight')
         plt.close()
 
     def _create_symmetry_demonstrations(self):
@@ -714,7 +753,7 @@ class IVMVisualizer:
         ax.set_title('6-Axis Tetrahedral Symmetry')
         ax.set_box_aspect([1,1,1])
 
-        plt.savefig('outputs/plots/symmetry_demonstration.png', dpi=300, bbox_inches='tight')
+        plt.savefig(self._plot_path('symmetry_demonstration.png'), dpi=300, bbox_inches='tight')
         plt.close()
 
     def _create_graphical_abstracts(self):
@@ -781,7 +820,7 @@ class IVMVisualizer:
         axes[5].set_xlim([-1.5, 1.5]), axes[5].set_ylim([-1.5, 1.5])
 
         plt.tight_layout()
-        plt.savefig('outputs/plots/graphical_abstract.png', dpi=300, bbox_inches='tight')
+        plt.savefig(self._plot_path('graphical_abstract.png'), dpi=300, bbox_inches='tight')
         plt.close()
 
     def create_comprehensive_animations(self):
@@ -862,8 +901,9 @@ class IVMVisualizer:
             ani = animation.FuncAnimation(fig, animate_frame, frames=30, interval=100, blit=False)
 
             # Save as GIF
-            ani.save('outputs/animations/sphere_vector_transformation.gif', writer='pillow', fps=10)
-            print("Animation saved to: outputs/animations/sphere_vector_transformation.gif")
+            output_path = self._animation_path('sphere_vector_transformation.gif')
+            ani.save(output_path, writer='pillow', fps=10)
+            print(f"Animation saved to: {output_path}")
         else:
             print("Warning: Tetrahedron data not available for animation")
 
@@ -897,8 +937,9 @@ class IVMVisualizer:
         ani = animation.FuncAnimation(fig, animate_frame, frames=40, interval=200, blit=False)
 
         # Save as GIF
-        ani.save('outputs/animations/omni_concentric_hierarchy.gif', writer='pillow', fps=5)
-        print("Animation saved to: outputs/animations/omni_concentric_hierarchy.gif")
+        output_path = self._animation_path('omni_concentric_hierarchy.gif')
+        ani.save(output_path, writer='pillow', fps=5)
+        print(f"Animation saved to: {output_path}")
 
         plt.close()
 
@@ -953,8 +994,9 @@ class IVMVisualizer:
         ani = animation.FuncAnimation(fig, animate_frame, frames=100, interval=50, blit=False)
 
         # Save as GIF
-        ani.save('outputs/animations/phase_space_transformations.gif', writer='pillow', fps=20)
-        print("Animation saved to: outputs/animations/phase_space_transformations.gif")
+        output_path = self._animation_path('phase_space_transformations.gif')
+        ani.save(output_path, writer='pillow', fps=20)
+        print(f"Animation saved to: {output_path}")
 
         plt.close()
 
@@ -993,8 +1035,9 @@ class IVMVisualizer:
                 ani = animation.FuncAnimation(fig, animate_frame, frames=30, interval=100, blit=False)
 
                 # Save as GIF
-                ani.save('outputs/animations/vector_equilibrium_formation.gif', writer='pillow', fps=10)
-                print("Animation saved to: outputs/animations/vector_equilibrium_formation.gif")
+                output_path = self._animation_path('vector_equilibrium_formation.gif')
+                ani.save(output_path, writer='pillow', fps=10)
+                print(f"Animation saved to: {output_path}")
             else:
                 print("Warning: Cube and octahedron data not available for vector equilibrium animation")
 
@@ -1033,8 +1076,9 @@ class IVMVisualizer:
         ani = animation.FuncAnimation(fig, animate_frame, frames=40, interval=200, blit=False)
 
         # Save as GIF
-        ani.save('outputs/animations/frequency_growth.gif', writer='pillow', fps=5)
-        print("Animation saved to: outputs/animations/frequency_growth.gif")
+        output_path = self._animation_path('frequency_growth.gif')
+        ani.save(output_path, writer='pillow', fps=5)
+        print(f"Animation saved to: {output_path}")
 
         plt.close()
 
@@ -1091,8 +1135,9 @@ class IVMVisualizer:
         ani = animation.FuncAnimation(fig, animate_frame, frames=100, interval=50, blit=False)
 
         # Save as GIF
-        ani.save('outputs/animations/mathematical_relationships.gif', writer='pillow', fps=20)
-        print("Animation saved to: outputs/animations/mathematical_relationships.gif")
+        output_path = self._animation_path('mathematical_relationships.gif')
+        ani.save(output_path, writer='pillow', fps=20)
+        print(f"Animation saved to: {output_path}")
 
         plt.close()
 
@@ -1129,8 +1174,9 @@ class IVMVisualizer:
         ani = animation.FuncAnimation(fig, animate_frame, frames=50, interval=100, blit=False)
 
         # Save as GIF
-        ani.save('outputs/animations/symmetry_demonstration.gif', writer='pillow', fps=10)
-        print("Animation saved to: outputs/animations/symmetry_demonstration.gif")
+        output_path = self._animation_path('symmetry_demonstration.gif')
+        ani.save(output_path, writer='pillow', fps=10)
+        print(f"Animation saved to: {output_path}")
 
         plt.close()
 
@@ -1193,8 +1239,9 @@ class IVMVisualizer:
             ani = animation.FuncAnimation(fig, animate_frame, frames=60, interval=200, blit=False)
 
             # Save as GIF
-            ani.save('outputs/animations/complete_cycle.gif', writer='pillow', fps=5)
-            print("Animation saved to: outputs/animations/complete_cycle.gif")
+            output_path = self._animation_path('complete_cycle.gif')
+            ani.save(output_path, writer='pillow', fps=5)
+            print(f"Animation saved to: {output_path}")
         else:
             print("Warning: Tetrahedron data not available for complete cycle animation")
 
@@ -1258,7 +1305,7 @@ class IVMVisualizer:
         ax.set_title('IVM Vector Field Visualization')
         ax.legend()
 
-        plt.savefig('outputs/plots/vector_field_visualization.png', dpi=300, bbox_inches='tight')
+        plt.savefig(self._plot_path('vector_field_visualization.png'), dpi=300, bbox_inches='tight')
         plt.close()
 
     def _create_particle_interaction_visualizations(self):
@@ -1317,7 +1364,7 @@ class IVMVisualizer:
         ax4.legend()
 
         plt.tight_layout()
-        plt.savefig('outputs/plots/particle_interactions.png', dpi=300, bbox_inches='tight')
+        plt.savefig(self._plot_path('particle_interactions.png'), dpi=300, bbox_inches='tight')
         plt.close()
 
     def _create_energy_flow_diagrams(self):
@@ -1379,7 +1426,7 @@ class IVMVisualizer:
         ax4.grid(True, alpha=0.3)
 
         plt.tight_layout()
-        plt.savefig('outputs/plots/energy_flow_diagrams.png', dpi=300, bbox_inches='tight')
+        plt.savefig(self._plot_path('energy_flow_diagrams.png'), dpi=300, bbox_inches='tight')
         plt.close()
 
     def _create_transformation_sequence_diagrams(self):
@@ -1424,7 +1471,7 @@ class IVMVisualizer:
                 ax.set_xlabel('X'), ax.set_ylabel('Y')
 
         plt.tight_layout()
-        plt.savefig('outputs/plots/transformation_sequence.png', dpi=300, bbox_inches='tight')
+        plt.savefig(self._plot_path('transformation_sequence.png'), dpi=300, bbox_inches='tight')
         plt.close()
 
     def _create_mathematical_formula_illustrations(self):
@@ -1468,7 +1515,7 @@ class IVMVisualizer:
         ax4.axis('off')
 
         plt.tight_layout()
-        plt.savefig('outputs/plots/mathematical_formulas.png', dpi=300, bbox_inches='tight')
+        plt.savefig(self._plot_path('mathematical_formulas.png'), dpi=300, bbox_inches='tight')
         plt.close()
 
     def _create_coordinate_system_demonstrations(self):
@@ -1511,7 +1558,7 @@ class IVMVisualizer:
         ax3.legend(), ax3.grid(True, alpha=0.3)
 
         plt.tight_layout()
-        save_path = 'outputs/plots/coordinate_systems.png'
+        save_path = self._plot_path('coordinate_systems.png')
         self._ensure_parent_dir(save_path)
         plt.savefig(save_path, dpi=300, bbox_inches='tight')
         plt.close()
@@ -1553,7 +1600,7 @@ class IVMVisualizer:
                 ax.set_xlabel('X'), ax.set_ylabel('Y'), ax.set_zlabel('Z')
                 ax.set_title('Tetrahedron Vertices (scipy not available for surface)')
 
-        plt.savefig('outputs/plots/3d_surface_plots.png', dpi=300, bbox_inches='tight')
+        plt.savefig(self._plot_path('3d_surface_plots.png'), dpi=300, bbox_inches='tight')
         plt.close()
 
     def _create_cross_section_visualizations(self):
@@ -1610,7 +1657,7 @@ class IVMVisualizer:
             ax4.set_title('3D Cross-Section Planes')
 
         plt.tight_layout()
-        plt.savefig('outputs/plots/cross_section_visualizations.png', dpi=300, bbox_inches='tight')
+        plt.savefig(self._plot_path('cross_section_visualizations.png'), dpi=300, bbox_inches='tight')
         plt.close()
 
     def create_html_visualizations(self):
@@ -1901,7 +1948,7 @@ class IVMVisualizer:
 </body>
 </html>'''
 
-        with open('outputs/docs/index.html', 'w') as f:
+        with open(self._docs_path('index.html'), 'w') as f:
             f.write(html_content)
 
     def _create_concept_html_pages(self):
@@ -2032,7 +2079,7 @@ class IVMVisualizer:
 </body>
 </html>'''
 
-            with open(f'outputs/docs/{concept_id}.html', 'w') as f:
+            with open(self._docs_path(f'{concept_id}.html'), 'w') as f:
                 f.write(html_content)
 
     def _create_polyhedron_html_viewer(self):
@@ -2310,7 +2357,7 @@ class IVMVisualizer:
 </body>
 </html>'''
 
-        with open('outputs/docs/polyhedron_viewer.html', 'w') as f:
+        with open(self._docs_path('polyhedron_viewer.html'), 'w') as f:
             f.write(html_content)
 
     def create_comprehensive_output_package(self):
@@ -2503,7 +2550,7 @@ outputs/
 
 *This output summary provides a complete inventory of all generated files and their purposes in the IVM Polyhedron Visualization System.*'''
 
-        with open('outputs/docs/output_summary.md', 'w') as f:
+        with open(self._docs_path('output_summary.md'), 'w') as f:
             f.write(summary_content)
 
 def main():

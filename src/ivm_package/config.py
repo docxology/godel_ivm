@@ -11,8 +11,25 @@ from typing import Dict, List, Tuple, Optional, Any
 from dataclasses import dataclass, asdict
 import numpy as np
 
+_PACKAGE_DATA_CATALOG = ("ivm_package", "data", "ivm_coordinates.json")
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-_DEFAULT_CONFIG_FILE = _REPO_ROOT / "configs" / "ivm_coordinates.json"
+_REPO_CATALOG_FILE = _REPO_ROOT / "configs" / "ivm_coordinates.json"
+
+
+def _default_catalog_path() -> Path:
+    """Resolve the default catalog from packaged data, falling back to the checkout."""
+    try:
+        from importlib.resources import files
+
+        resource = files(_PACKAGE_DATA_CATALOG[0]).joinpath(*_PACKAGE_DATA_CATALOG[1:])
+        if resource.is_file():
+            return Path(resource).resolve()
+    except (ImportError, ModuleNotFoundError, FileNotFoundError, TypeError, AttributeError):
+        pass
+    return _REPO_CATALOG_FILE
+
+
+_DEFAULT_CONFIG_FILE = _default_catalog_path()
 
 
 def _env_flag(name: str) -> bool:
