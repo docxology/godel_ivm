@@ -22,3 +22,13 @@
 - Repaired the organized catalog's tetrakaidecahedron record (38 coordinates).
 - Updated the installation, development, configuration and visualizer guides
   to match the packaged layout and current error contract.
+
+## [1.0.0] - 2026-12-26
+
+### Added
+
+- Adopted the docxology public-repository standard documentation surfaces:
+  guides, API reference index, verification record, compliance profile, and
+  manuscript metadata.
+- Aligned package, citation, changelog, and manuscript metadata at version
+  `1.0.0`.
