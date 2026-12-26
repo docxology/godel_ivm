@@ -10,3 +10,11 @@ Isotropic Vector Matrix as its geometric context.
 - [Coordinate index](docs/coordinates_index.md)
 - [Geometry manuscript source](docs/manuscript/README.md) and [reproduction guide](docs/reproduce.md)
 - [Citation](CITATION.cff) · [License](LICENSE)
+
+## Testing
+
+Run the unit test suite with:
+
+```bash
+MPLBACKEND=Agg python -m unittest discover -s tests -v
+```
