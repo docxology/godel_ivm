@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "godel-ivm"
-version = "1.0.0"
+version = "2026.12.29"
 description = "IVM polyhedron coordinate data and visualization system based on Synergetics geometry"
 readme = "README.md"
 requires-python = ">=3.11"

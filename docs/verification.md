@@ -11,7 +11,7 @@ MPLBACKEND=Agg python -m unittest discover -s tests -v
 | Tests | CI (`.github/workflows/ci.yml`) installs the package and runs `python -m unittest discover -s tests -v` with `MPLBACKEND=Agg`. |
 | Repository standard | `scripts/check_compliance.py --root .` from the docxology public repository standard tooling |
 | Manuscript sources | every section listed in `docs/manuscript/config.yaml` exists, is non-empty, and contains no unresolved placeholders |
-| Versioning | version `1.0.0` is aligned across `pyproject.toml`, `CITATION.cff`, `CHANGELOG.md`, and package metadata where present |
+| Versioning | development version `2026.12.29` is aligned across `pyproject.toml`, `CITATION.cff`, `CHANGELOG.md`, and package metadata where present |
 
 ## Expected results
 

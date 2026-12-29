@@ -3,7 +3,7 @@
   "@type": "SoftwareSourceCode",
   "name": "godel_ivm",
   "description": "A Python toolkit for inspecting polyhedron coordinates and generating static plots, animations, and interactive geometry views in the Isotropic Vector Matrix (IVM) context, with coordinate material credited to Noel Coughlin.",
-  "version": "1.0.0",
+  "version": "2026.12.29",
   "license": "https://spdx.org/licenses/MIT",
   "codeRepository": "https://github.com/docxology/godel_ivm",
   "author": [

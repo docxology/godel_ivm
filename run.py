@@ -167,7 +167,8 @@ This script provides unified access to all IVM system functionality:
         elif args.command == 'info':
             print("🎯 IVM Polyhedron Visualization System")
             print("=" * 50)
-            print("📦 Version: 1.0.0")
+            from ivm_package import __version__
+            print(f"📦 Version: {__version__}")
             print("🔧 Python: 3.11+")
             print("📚 Based on R. Buckminster Fuller's Synergetics")
             print("🎨 Features: 3D plotting, animations, HTML interface")

@@ -219,6 +219,6 @@ When working with this codebase:
 ---
 
 **Last Updated:** October 14, 2025  
-**Software Version:** 1.0.0  
+**Development version** `2026.12.29`
 **Maintained By:** IVM Visualization Project Team
 
