@@ -13,7 +13,7 @@ from .config import IVMConfig, get_config
 if TYPE_CHECKING:
     from .visualizer import IVMVisualizer
 
-__version__ = "1.0.0"
+__version__ = "2026.12.29"
 __author__ = "IVM Visualization Team"
 __all__ = ["IVMCoordinates", "PolyhedronData", "IVMVisualizer", "IVMConfig", "get_config"]
 

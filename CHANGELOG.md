@@ -30,6 +30,12 @@
 - Updated the installation, development, configuration and visualizer guides
   to match the packaged layout and current error contract.
 
+## [2026.12.29] (planned)
+
+### Changed
+
+- Use calendar versions for development. Keep existing release identifiers.
+
 ## [1.0.0] - 2026-12-26
 
 ### Added
