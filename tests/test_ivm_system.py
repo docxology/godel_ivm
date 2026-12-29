@@ -10,6 +10,7 @@ import os
 import json
 import subprocess
 import tempfile
+from itertools import product
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -115,6 +116,61 @@ assert ivm_package.IVMVisualizer is implementation
         self.assertIn((0.5, 0, 0.35355339), first.coordinates)
         self.assertIn((0.353553, 0.353553, 0.353553), correct.coordinates)
         self.assertNotEqual(first.coordinates, correct.coordinates)
+
+    def test_tetrahedral_lattice_sites(self):
+        """All nonnegative integer weights summing to f give the f-frequency sites."""
+        # Build independent unit-edge frames, including the 1F cases under test.
+        h = np.sqrt(2) / 4
+        frames = {
+            'first': [(0.5, 0, h), (-0.5, 0, h), (0, 0.5, -h), (0, -0.5, -h)],
+            'correct': [p for p in product((-h, h), repeat=3) if np.prod(p) > 0],
+        }
+        for orientation, unit in frames.items():
+            for frequency in range(5):
+                with self.subTest(orientation=orientation, frequency=frequency):
+                    record = self.ivm_coords.get_polyhedron('tetrahedron', frequency, orientation)
+                    weights = [w for w in product(range(frequency + 1), repeat=4) if sum(w) == frequency]
+                    expected = np.array(weights) @ unit
+                    actual = np.array(record.coordinates)
+                    self.assertEqual(record.sphere_count, len(expected))
+                    # Some Section C entries are recorded to just three decimal places.
+                    matches = np.all(np.isclose(actual[:, None, :], expected, rtol=0, atol=5e-4), axis=2)
+                    self.assertTrue(np.all(matches.sum(axis=0) == 1), "missing or duplicated site")
+                    self.assertTrue(np.all(matches.sum(axis=1) == 1), "unexpected site")
+
+    def test_cube_corners_and_face_centres(self):
+        cube = self.ivm_coords.get_polyhedron('cube', 1).coordinates
+        a = 0.7071067
+        self.assertCountEqual(cube[:8], product((-a, a), repeat=3))
+        self.assertCountEqual(cube[8:], self.ivm_coords.get_polyhedron('octahedron', 1).coordinates)
+        outer = self.ivm_coords.get_polyhedron('tetrakaidecahedron', 1).coordinates
+        self.assertEqual(outer[24:], cube)
+
+    def test_coordinate_copies_match_their_orientation(self):
+        root = Path(__file__).resolve().parents[1]
+        for filename in ('ivm_coordinates.json', 'ivm_coordinates_organized.json'):
+            catalog = json.loads((root / 'configs' / filename).read_text())
+            for shape in ('tetrahedron', 'cube', 'tetrakaidecahedron'):
+                for key, record in catalog[shape].items():
+                    orientation = record['orientation']
+                    with self.subTest(catalog=filename, shape=shape, frequency=key):
+                        if shape == 'cube' and filename == 'ivm_coordinates_organized.json':
+                            # This Section B cube is rotated 45 degrees about the z-axis.
+                            self.assertEqual(orientation, 'first')
+                            scale = 1 / np.sqrt(2)
+                            rotation = np.array([[scale, -scale, 0], [scale, scale, 0], [0, 0, 1]])
+                            rotated = np.array(record['coordinates']) @ rotation
+                            default = self.ivm_coords.get_polyhedron('cube', 1).coordinates
+                            self.assertCountEqual(
+                                [tuple(p) for p in np.round(rotated, 5)],
+                                [tuple(p) for p in np.round(default, 5)],
+                            )
+                        else:
+                            source = self.ivm_coords.get_polyhedron(shape, int(key), orientation)
+                            self.assertEqual(record['coordinates'], [list(p) for p in source.coordinates])
+            truncated = catalog['truncated_tetrahedron']['1']
+            if truncated['orientation'] == 'first':
+                self.assertEqual(truncated['coordinates'], catalog['tetrahedron']['3']['coordinates'][-12:])
 
     def test_unknown_orientation_raises(self):
         with self.assertRaises(ValueError):
@@ -344,6 +400,11 @@ class TestIVMVisualizer(unittest.TestCase):
 
             self.assertTrue(os.path.exists(index_file))
             self.assertTrue(os.path.exists(tetra_file))
+
+            docs = Path(__file__).resolve().parents[1] / 'docs'
+            for shape in ('cube', 'tetrakaidecahedron'):
+                name = f'{shape}_coordinates.md'
+                self.assertEqual((Path(temp_dir) / name).read_text(), (docs / name).read_text())
 
             # Check content
             with open(index_file, 'r') as f:

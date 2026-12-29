@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Restored all eight Section C cube corners and the matching inner cube of
+  the frequency-one tetrakaidecahedron. Corrected four Section B tetrahedral
+  lattice sites at frequencies three and four, including the shared truncated
+  tetrahedron sites. These software corrections follow the geometry of
+  Noel Coughlin’s coordinate mapping of R. Buckminster Fuller’s Synergetics.
+  The [archived paper](docs/original/xyz_clean.md) is unchanged.
+
 - Marked backlog items IVM-001 through IVM-007 as completed; they were fixed by
   PR #30 (`c3a92da238848658ac4c130e114539f4b7f83c23`):
   - IVM-001: initialized animation figure state and added a GIF regression.
