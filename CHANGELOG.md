@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Split the [coordinate example](docs/api/README.md#coordinate-only-use) into
+  shell and Python steps and documented the expected sphere count.
+
 - Restored all eight Section C cube corners and the matching inner cube of
   the frequency-one tetrakaidecahedron. Corrected four Section B tetrahedral
   lattice sites at frequencies three and four, including the shared truncated
