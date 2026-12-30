@@ -9,16 +9,25 @@
 
 ## Coordinate-only use
 
-Use the project environment from the repository root. This example prints the sphere count for the frequency-one tetrahedron. [Setup](../guides/quickstart-current.md)
+From the repository root, start Python in the [project environment](../guides/quickstart-current.md).
 
 ```bash
-PYTHONPATH=src .venv/bin/python - <<'PY'
+PYTHONPATH=src .venv/bin/python
+```
+
+At the Python prompt, choose the tetrahedron and use the integer frequency
+`1`. The example prints `4`, the number of spheres in this model.
+
+```python
 from ivm_package import IVMCoordinates
 
-model = IVMCoordinates().get_polyhedron("tetrahedron", 1)
+catalog = IVMCoordinates()
+model = catalog.get_polyhedron("tetrahedron", 1)
 print(model.sphere_count)
-PY
 ```
+
+Use `catalog.list_frequencies("tetrahedron")` to see the other integer
+frequencies. The [JSON configuration](config.md) uses string keys.
 
 The coordinate import defers Matplotlib until the visualizer is requested. Importing `IVMSystem` requests `IVMVisualizer`, and `run.py` uses `IVMSystem` even for `list`. With the standalone `IVMVisualizer()`, call `load_coordinates()` to load the catalog before plotting. [Package exports](../../src/ivm_package/__init__.py) · [CLI entry point](../../run.py)
 
