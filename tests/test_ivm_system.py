@@ -454,6 +454,29 @@ class TestIVMIntegration(unittest.TestCase):
                     self.assertEqual(retained.read_bytes(), b'Existing HTML index')
                     self.assertEqual(reference.read_bytes(), b'Existing reference page')
 
+    def test_cli_help_is_available_with_a_missing_catalog(self):
+        launcher = Path(__file__).resolve().parents[1] / 'run.py'
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / 'output'
+            result = subprocess.run(
+                [sys.executable, str(launcher), '--help'],
+                cwd=root,
+                env={
+                    **os.environ,
+                    'IVM_CONFIG_FILE': str(root / 'missing-catalog.json'),
+                    'IVM_OUTPUT_DIR': str(output),
+                },
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('usage:', result.stdout)
+            self.assertEqual(result.stderr, '')
+            self.assertFalse(output.exists())
+
     def test_cli_invalid_inputs_exit_nonzero(self):
         root = Path(__file__).resolve().parents[1]
         settings = dict(cwd=root, env={**os.environ, 'MPLBACKEND': 'Agg'},
