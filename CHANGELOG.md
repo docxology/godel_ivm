@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Reject stale manuscript renders when the configuration or bibliography changes.
+- Report malformed render manifests and missing source or output digest maps.
 
 - Split the [coordinate example](docs/api/README.md#coordinate-only-use) into
   shell and Python steps and documented the expected sphere count.
