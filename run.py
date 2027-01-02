@@ -73,6 +73,8 @@ This script provides unified access to all IVM system functionality:
                         help='Destination directory for docs, or file path for plots and animations')
     parser.add_argument('--comparisons', nargs='*', help='Polyhedron comparisons')
 
+    args = parser.parse_args()
+
     # Import system components
     try:
         from ivm_system import IVMSystem
@@ -82,8 +84,6 @@ This script provides unified access to all IVM system functionality:
         print("Make sure the src directory is properly set up.")
         print("Try: export PYTHONPATH=\"$PWD/src:$PYTHONPATH\"")
         sys.exit(1)
-
-    args = parser.parse_args()
 
     # Execute commands
     try:
