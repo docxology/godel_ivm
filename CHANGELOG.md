@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reject stale manuscript renders when the configuration or bibliography changes.
+
 - Split the [coordinate example](docs/api/README.md#coordinate-only-use) into
   shell and Python steps and documented the expected sphere count.
 
